@@ -1,0 +1,37 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: demo6vm
+  labels:
+    app:  demo6app
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        app: demo6app
+    spec:
+      domain:
+        devices:
+          disks:
+          - name: containerdisk
+            disk: 
+              bus: virtio
+          - name: containerinitdisk
+            disk:
+              bus: virtio
+        resources:
+          requests:
+            memory: 2Gi
+      volumes:
+      - name: containerdisk
+        containerDisk: 
+          image: kubevirt/fedora-cloud-container-disk-demo
+      - name: containerinitdisk
+        cloudInitNoCloud:
+          userData: |
+            #cloud-config
+            users:
+              - name: user1
+                ssh_authorized_keys: 
+                  - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCPRw5y5ygLvSehQTo9ySLNLHRb5Ip/zggf3aIN+DThJ840ilpz/FP906K9eg9gbENOzUYiROgWIBugMvCI3X6E4t6lsqAnpZcStBO8g9QXIJ/QaKYoa6+FIHP+nff1HDNyQ/W1YM9yaVkDeVRZe07By48hc7Gbewg3O6bvKr8H9gpqnVVNEMNnEcTnOt4VcznwPJN/VhlpILMMx3wBReIzZsIf0DrGyKnxBj5PAjI0T9bhPJvg0JurooTdhsf48ETqM81B8k+SyjOQMCld0/XAqYLkqV7Vo45pZmO+Ka18Zuh3G5K5S140CUUnjgNS+Ei+WcQhxkX3qJU/+xwETQXVa2g9B7Agn36qZ6WrCUdL4j7YdzXWM9jezas0nyFpkptDYCYbUcPvYzp5b/Y3dBJpKcjWjpS4FmNmJWjfqFcl7dSEwVYNpyw4dTOQ9rmTA2BA1OWolnf2gHscsqX4qqAPBxeIXX96QSCZVi56HFAaXdbM50xk7Rd+Nk8xD+8YY+M= chris@Windows11-Chris
