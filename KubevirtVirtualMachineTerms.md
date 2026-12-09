@@ -281,3 +281,58 @@ ssh -i "$env:USERPROFILE\.ssh\id_rsa" -o IdentitiesOnly=yes -o StrictHostKeyChec
   exit
 
 ```
+
+---
+# Persistence Volume demo8vm.yaml
+
+```bash
+kubectl --context=minikube delete -f demo5vm.yaml
+kubectl --context=minikube get sc
+kubectl --context=minikube -n kube-system get pod storage-provisioner
+
+cat <<EOF | kubectl --context=minikube apply -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: test-pvc
+spec:
+  storageClassName: standard
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+EOF
+
+kubectl --context=minikube get pv,pvc
+
+cat <<EOF | kubectl --context=minikube delete -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: test-pvc
+spec:
+  storageClassName: standard
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+EOF
+
+kubectl --context=minikube get pv,pvc
+kubectl --context=minikube get sc
+notepad pvcdemo8.yaml
+  storageClassName: standard
+
+kubectl --context=minikube apply -f pvcdemo8.yaml
+kubectl --context=minikube get pv,pvc
+
+kubectl --context=minikube apply -f demo8vm.yaml
+kubectl --context=minikube get vm,vmi
+
+virtctl --context=minikube console demo8vm
+  free -h
+  sudo lsblk
+  sudo fdisk -l
+```
