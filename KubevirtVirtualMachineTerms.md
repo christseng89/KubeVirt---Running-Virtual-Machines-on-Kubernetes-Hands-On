@@ -1171,11 +1171,6 @@ kubectl --context=minikube get pv,pvc | grep demo12dv
 ## Create VM demo12vm
 
 ```bash
-# virtctl --context=minikube create vm --name demo12vm --memory=512Mi --volume-pvc=src:demo12dv | kubectl --context=minikube apply -f -
-# virtctl --context=minikube create vm --name demo12vm --memory=512Mi --volume-pvc=src:demo12dv | kubectl patch --local -f - --type=merge -o yaml -p '{"spec":{"template":{"spec":{"domain":{"devices":{"disks":[{"name":"demo12dv","disk":{"bus":"virtio"}}]}}}}}}' | kubectl --context=minikube -n default apply -f -
-
-# virtctl --context=minikube create vm --name demo12vm --memory=512Mi --preference=linux --volume-pvc=src:demo12dv --password=fedora | kubectl --context=minikube -n default apply -f -
-
 password_file=$(mktemp)
 read -rsp 'Console password: ' vm_password
 printf '\n'
