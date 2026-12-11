@@ -45,13 +45,13 @@ spec:
 **2. Manual Stop**
 
 ```
-kubectl patch vm fedora-vm -n default --type merge -p '{"spec":{"runStrategy":"Halted"}}'
+kubectl patch vm fedora-vm --type merge -p '{"spec":{"runStrategy":"Halted"}}'
 ```
 
 **3. Manual Start**
 
 ```
-kubectl patch vm fedora-vm -n default --type merge -p '{"spec":{"runStrategy":"RerunOnFailure"}}'
+kubectl patch vm fedora-vm --type merge -p '{"spec":{"runStrategy":"RerunOnFailure"}}'
 ```
 
 **簡單來說：**
@@ -134,14 +134,14 @@ virtctl --context=minikube create vm --name=demo4vm --user=fedora --password-fil
 # Define Custom Instance Type
 
 ```bash
-kubectl get crd | grep instancetype.kubevirt
+kubectl --context=minikube get crd | grep instancetype.kubevirt
 # virtualmachineclusterinstancetypes.instancetype.kubevirt.io   2026-12-03T11:15:05Z
 # virtualmachineclusterpreferences.instancetype.kubevirt.io     2026-12-03T11:15:05Z
 # virtualmachineinstancetypes.instancetype.kubevirt.io          2026-12-03T11:15:05Z
 # virtualmachinepreferences.instancetype.kubevirt.io            2026-12-03T11:15:05Z
 
-kubectl get virtualmachineclusterinstancetypes
-kubectl get virtualmachineclusterinstancetypes cx1.2xlarge -o yaml
+kubectl --context=minikube get virtualmachineclusterinstancetypes
+kubectl --context=minikube get virtualmachineclusterinstancetypes cx1.2xlarge -o yaml
 
 virtctl --context=minikube create instancetype --help
 virtctl --context=minikube create instancetype --name=thinknyx.small --cpu=2 --memory=512Mi | kubectl --context=minikube apply --dry-run=client -o yaml -f -
@@ -149,10 +149,10 @@ virtctl --context=minikube create instancetype --name=thinknyx.small --cpu=2 --m
 virtctl --context=minikube create instancetype --name=thinknyx.small --cpu=2 --memory=512Mi | kubectl --context=minikube apply --dry-run=client -o yaml -f - > 05_instancetype.yaml
 
 kubectl --context=minikube apply -f 05_instancetype.yaml
-kubectl get virtualmachineclusterinstancetypes | grep thinknyx.small
+kubectl --context=minikube get virtualmachineclusterinstancetypes | grep thinknyx.small
 
-kubectl describe virtualmachineclusterinstancetypes thinknyx.small
-kubectl get virtualmachineclusterinstancetypes thinknyx.small -o yaml
+kubectl --context=minikube describe virtualmachineclusterinstancetypes thinknyx.small
+kubectl --context=minikube get virtualmachineclusterinstancetypes thinknyx.small -o yaml
 ```
 
 ---
@@ -160,16 +160,16 @@ kubectl get virtualmachineclusterinstancetypes thinknyx.small -o yaml
 ## Custom Preference
 
 ```bash
-kubectl get crd | grep instancetype.kubevirt
+kubectl --context=minikube get crd | grep instancetype.kubevirt
 # virtualmachineclusterinstancetypes.instancetype.kubevirt.io   2026-12-03T11:15:05Z
 # virtualmachineclusterpreferences.instancetype.kubevirt.io     2026-12-03T11:15:05Z
 # virtualmachineinstancetypes.instancetype.kubevirt.io          2026-12-03T11:15:05Z
 # virtualmachinepreferences.instancetype.kubevirt.io            2026-12-03T11:15:05Z
 
-kubectl get virtualmachineclusterpreferences
-kubectl get virtualmachineclusterpreferences centos.stream10 -o yaml
-kubectl get virtualmachineclusterpreferences linux -o yaml
-kubectl get virtualmachineclusterpreferences windows.11 -o yaml
+kubectl --context=minikube get virtualmachineclusterpreferences
+kubectl --context=minikube get virtualmachineclusterpreferences centos.stream10 -o yaml
+kubectl --context=minikube get virtualmachineclusterpreferences linux -o yaml
+kubectl --context=minikube get virtualmachineclusterpreferences windows.11 -o yaml
 
 virtctl --context=minikube create preference --help
 virtctl --context=minikube create preference --name=thinknyx.linux --cpu-topology=sockets | kubectl --context=minikube apply --dry-run=client -o yaml -f -
@@ -177,10 +177,10 @@ virtctl --context=minikube create preference --name=thinknyx.linux --cpu-topolog
 virtctl --context=minikube create preference --name=thinknyx.linux --cpu-topology=sockets | kubectl --context=minikube apply --dry-run=client -o yaml -f - > 05_preference.yaml
 
 kubectl --context=minikube apply -f 05_preference.yaml
-kubectl get virtualmachineclusterpreferences | grep thinknyx.linux
+kubectl --context=minikube get virtualmachineclusterpreferences | grep thinknyx.linux
 
-kubectl describe virtualmachineclusterpreferences thinknyx.linux
-kubectl get virtualmachineclusterpreferences thinknyx.linux -o yaml
+kubectl --context=minikube describe virtualmachineclusterpreferences thinknyx.linux
+kubectl --context=minikube get virtualmachineclusterpreferences thinknyx.linux -o yaml
 ```
 
 ---
@@ -207,7 +207,7 @@ virtctl --context=minikube console demo5vm
 kubectl --context=minikube apply -f demo6vm.yaml
 kubectl --context=minikube get vm
 
-kubectl create svc nodeport demo6vmsvc --node-port=31000 --tcp=22:22 --dry-run=client -o yaml > demo6vmsvc.yaml
+kubectl --context=minikube create svc nodeport demo6vmsvc --node-port=31000 --tcp=22:22 --dry-run=client -o yaml > demo6vmsvc.yaml
 
 notepad demo6msvc.yaml
 ```
@@ -224,7 +224,7 @@ kubectl --context=minikube apply -f demo6vmsvc.yaml
 kubectl --context=minikube get svc
 kubectl --context=minikube get ep
 
-virtctl --context=minikube -n default console demo6vm
+virtctl --context=minikube console demo6vm
   ip -br addr
   ip route
   nmcli device status
@@ -235,7 +235,7 @@ virtctl --context=minikube -n default console demo6vm
 
 ```bash
 ssh-keygen -R vm.demo6vm.default
-ssh -o 'ProxyCommand=virtctl --context=minikube -n default port-forward --stdio=true vm/demo6vm 22' fedora@vm.demo6vm.default
+ssh -o 'ProxyCommand=virtctl --context=minikube port-forward --stdio=true vm/demo6vm 22' fedora@vm.demo6vm.default
   uptime
   ip addr
   whoami
@@ -271,12 +271,12 @@ notepad demo6vm_ssh.yaml
 
 ```powershell
 kubectl --context=minikube apply -f demo6vm_ssh.yaml
-virtctl --context=minikube -n default restart demo6vm
-virtctl --context=minikube -n default console demo6vm
+virtctl --context=minikube restart demo6vm
+virtctl --context=minikube console demo6vm
 # cannot login now ...
 
 ssh-keygen -R vm.demo6vm.default
-ssh -i "$env:USERPROFILE\.ssh\id_rsa" -o IdentitiesOnly=yes -o StrictHostKeyChecking=ask -o 'ProxyCommand=virtctl --context=minikube -n default port-forward --stdio=true vm/demo6vm 22' user1@vm.demo6vm.default
+ssh -i "$env:USERPROFILE\.ssh\id_rsa" -o IdentitiesOnly=yes -o StrictHostKeyChecking=ask -o 'ProxyCommand=virtctl --context=minikube port-forward --stdio=true vm/demo6vm 22' user1@vm.demo6vm.default
   free -h
   exit
 
@@ -800,7 +800,7 @@ kubectl --context=minikube get vmi
   # NAME          AGE     PHASE     IP            NODENAME   READY
   # demo10vmp-0   9m27s   Running   10.244.0.73   minikube   True
 
-kubectl get vmpool
+kubectl --context=minikube get vmpool
   # NAME        DESIRED   CURRENT   READY   AGE
   # demo10vmp   2         2         1       51m
 
@@ -1061,7 +1061,7 @@ cat ~/.ssh/demo11vm_ed25519.pub
 Copy the entire public key line, then open the serial console:
 
 ```bash
-virtctl --context=minikube -n default console demo11vm
+virtctl --context=minikube console demo11vm
 ```
 
 Log in as `ubuntu` with the console password `fedora`. **Inside the VM**, replace the placeholder with the copied line and run:
@@ -1079,7 +1079,7 @@ exit
 **Git Bash, Terminal 1.** Leave this running:
 
 ```bash
-virtctl --context=minikube -n default port-forward vmi/demo11vm 2222:22
+virtctl --context=minikube port-forward vmi/demo11vm 2222:22
 ```
 
 **Git Bash, Terminal 2.** Connect with the matching private key:
@@ -1096,7 +1096,7 @@ ssh -i ~/.ssh/demo11vm_ed25519 -o IdentitiesOnly=yes -p 2222 ubuntu@127.0.0.1
 
 ```bash
 export PATH="/c/Windows/System32/OpenSSH:$PATH"
-MSYS2_ARG_CONV_EXCL='*' virtctl.exe --context=minikube -n default ssh   -i "$(cygpath -w ~/.ssh/demo11vm_ed25519)"   --local-ssh-opts='-o IdentitiesOnly=yes'   --local-ssh-opts='-o HostKeyAlias=[127.0.0.1]:2222'   --local-ssh-opts='-o StrictHostKeyChecking=yes'   ubuntu@vmi/demo11vm
+MSYS2_ARG_CONV_EXCL='*' virtctl.exe --context=minikube ssh   -i "$(cygpath -w ~/.ssh/demo11vm_ed25519)"   --local-ssh-opts='-o IdentitiesOnly=yes'   --local-ssh-opts='-o HostKeyAlias=[127.0.0.1]:2222'   --local-ssh-opts='-o StrictHostKeyChecking=yes'   ubuntu@vmi/demo11vm
 
   df -h
     # Filesystem      Size  Used Avail Use% Mounted on
@@ -1137,7 +1137,7 @@ exit
 ```bash
 virtctl --context=minikube expose vm demo11vm --port=80 --target-port=80 --name=demo11vmsvc --type=NodePort
 kubectl --context=minikube get vm,vmi,svc
-minikube -p minikube service demo11vmsvc -n default --url
+minikube -p minikube service demo11vmsvc --url
   # http://127.0.0.1:51082
 ```
 
@@ -1150,7 +1150,7 @@ minikube -p minikube service demo11vmsvc -n default --url
 curl -fLO 'https://cloud-images.ubuntu.com/minimal/releases/noble/release/ubuntu-24.04-minimal-cloudimg-amd64.img'
 ls *.img -l | grep ubuntu
 
-kubectl get svc -n cdi
+kubectl --context=minikube get svc -n cdi
   # NAME                     TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
   # cdi-api                  ClusterIP   10.99.168.223    <none>        443/TCP    6d23h
   # cdi-prometheus-metrics   ClusterIP   10.108.125.220   <none>        8443/TCP   6d23h
@@ -1192,3 +1192,846 @@ kubectl --context=minikube get vm,vmi | grep demo12vm
 
 virtctl --context=minikube console demo12vm
 ```
+
+---
+# Feature Gates
+
+- <https://kubevirt.io/user-guide/cluster_admin/activating_feature_gates/>
+- <https://github.com/kubevirt/kubevirt/blob/main/pkg/virt-config/featuregate/active.go>
+- Snapshot => https://kubevirt.io/user-guide/storage/snapshot_restore_api/#snapshot-feature-gate
+
+---
+
+# VM Snapshot
+
+- <https://kubevirt.io/user-guide/storage/snapshot_restore_api/#snapshot-a-virtualmachine>
+
+```bash
+kubectl --context=minikube create -f - <<'EOF'
+apiVersion: snapshot.kubevirt.io/v1beta1
+kind: VirtualMachineSnapshot
+metadata:
+  name: demo11vm-snap1
+spec:
+  source:
+    apiGroup: kubevirt.io
+    kind: VirtualMachine
+    name: demo11vm
+EOF
+
+kubectl --context=minikube wait vmsnapshot/demo11vm-snap1 --for=condition=Ready --timeout=5m
+kubectl --context=minikube get vmsnapshot
+
+kubectl --context=minikube get vmsnapshot demo11vm-snap1 -o jsonpath='{.status.snapshotVolumes.includedVolumes}{"\n"}'
+```
+---
+
+# Restore VM Snapshot
+
+- <https://kubevirt.io/user-guide/storage/snapshot_restore_api/#restoring-a-virtualmachine>
+
+```bash
+# 確認快照就緒，並停止 VM
+kubectl --context=minikube wait vmsnapshot/demo11vm-snap1 --for=condition=Ready --timeout=2m
+virtctl --context=minikube stop demo11vm 
+kubectl --context=minikube wait --for=delete vmi/demo11vm --timeout=5m
+
+# 建立還原資源，等待完成後啟動 VM
+kubectl --context=minikube create -f - <<'EOF'
+apiVersion: snapshot.kubevirt.io/v1beta1
+kind: VirtualMachineRestore
+metadata:
+  name: demo11vm-restore1
+spec:
+  target:
+    apiGroup: kubevirt.io
+    kind: VirtualMachine
+    name: demo11vm
+  virtualMachineSnapshotName: demo11vm-snap1
+EOF
+
+kubectl --context=minikube wait vmrestore/demo11vm-restore1 --for=condition=Ready --timeout=10m 
+virtctl --context=minikube start demo11vm
+kubectl --context=minikube get vm
+kubectl --context=minikube get vmrestore
+```
+---
+# Live HotPlug（即時熱插拔）
+
+- Hotplug Volume 
+  - <https://kubevirt.io/user-guide/storage/hotplug_volumes/>
+- Hotplug Network Interface 
+  - <https://kubevirt.io/user-guide/network/hotplug/interfaces/>
+  - <https://kubevirt.io/user-guide/network/hotplug/nad_reference/>
+
+**Live HotPlug（即時熱插拔）**是在 KubeVirt VM 持續運行時新增或移除裝置，無需重啟客體作業系統。
+
+| 裝置 | 什麼時候用 | 怎麼確認成功 |
+|---|---|---|
+| **磁碟（Disk）** | 新增資料碟、掛載備份磁碟，或暫時提供額外儲存空間 | 在客體執行 `lsblk`，確認磁碟在掛接後出現、卸除後消失 |
+| **網卡（NIC）** | 把 VM 接到第二個網段，例如備份網路或隔離的測試網路 | 在客體執行 `ip -br link`，確認介面出現。若要驗證連線，再測試能否連到次要網路上的主機 |
+
+
+## 1. 測試磁碟熱插拔
+
+單節點 Minikube 就能測試。讓 `demo11vm` 保持運行，確認叢集已啟用該版本所需的磁碟熱插拔功能，並能透過預設 StorageClass 建立 PVC。[KubeVirt 磁碟熱插拔文件](https://kubevirt.io/user-guide/storage/hotplug_volumes/)
+
+### 1.1 Add 磁碟熱插拔 Volume
+```bash
+kubectl --context=minikube apply -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: demo11-hotplug
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+EOF
+
+kubectl --context=minikube get pvc
+
+virtctl --context=minikube addvolume demo11vm --volume-name=demo11-hotplug --serial=demo11-hotplug
+kubectl --context=minikube get vmi demo11vm -o 'custom-columns=NAME:.metadata.name,VOLUME:.status.volumeStatus[*].name,PHASE:.status.volumeStatus[*].phase,TARGET:.status.volumeStatus[*].target'
+  # NAME       VOLUME                                      PHASE            TARGET
+  # demo11vm   containerinitdisk,demo11-hotplug,rootdisk   AttachedToNode   vdb,,vda
+```
+### 1.2 Remove 磁碟熱插拔 Volume
+
+在客體 Linux 執行 `lsblk -o NAME,SIZE,SERIAL,MOUNTPOINT`，確認序號 `demo11-hotplug` 出現。如果有掛載磁碟，先在客體卸載，再從 Bash 執行下列指令。最後再跑一次 `lsblk` 確認磁碟消失。
+
+```bash
+virtctl --context=minikube removevolume demo11vm --volume-name=demo11-hotplug
+kubectl --context=minikube get vmi demo11vm -o 'custom-columns=NAME:.metadata.name,VOLUME:.status.volumeStatus[*].name,PHASE:.status.volumeStatus[*].phase,TARGET:.status.volumeStatus[*].target'
+```
+
+### 1.3 Virtctl
+
+```bash
+virtctl --help | grep volu
+  # addvolume         add a volume to a running VM
+  # removevolume      remove a volume from a running VM
+```
+---
+
+## 2. 測試網卡熱插拔
+
+### 2.1 安裝並確認multus元件
+
+```bash
+kubectl --context=minikube apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/master/deployments/multus-daemonset-thick.yml
+kubectl --context=minikube apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-dynamic-networks-controller/main/manifests/dynamic-networks-controller.yaml
+
+kubectl --context=minikube wait --for=condition=Established --timeout=60s crd/network-attachment-definitions.k8s.cni.cncf.io
+kubectl --context=minikube get daemonsets -A | grep -Ei 'multus|dynamic-networks'
+
+```
+### 2.2 建立測試用的次要網路
+
+```bash
+kubectl --context=minikube apply -f - <<'EOF'
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: demo11-secondary
+spec:
+  config: '{"cniVersion":"0.3.1","type":"bridge","bridge":"br-demo11"}'
+EOF
+
+kubectl --context=minikube get network-attachment-definitions demo11-secondary
+  # NAME               AGE
+  # demo11-secondary   29s
+
+kubectl --context=minikube -n kube-system rollout status daemonset/kube-multus-ds --timeout=30m 
+kubectl --context=minikube -n kube-system rollout status daemonset/dynamic-networks-controller-ds --timeout=30m  
+```
+
+### 2.3 重啟測試 VM 並記下初始網卡
+
+```bash
+kubectl --context=minikube get daemonsets -A | grep -Ei 'multus|dynamic-networks'
+  # kube-system    dynamic-networks-controller-ds   1         1         0       1            0           6m59s
+  # kube-system    kube-multus-ds                   1         1         0       1            0           7m
+
+virtctl --context=minikube console demo11vm  
+  ip -br link
+    # lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+    # enp1s0           UP             3e:eb:21:da:79:4e <BROADCAST,MULTICAST,UP,LOWER_UP>
+
+virtctl --context=minikube restart demo11vm
+kubectl --context=minikube get vmi demo11vm -w
+
+```
+
+### 2.4 用 Bash 掛接 demo11-secondary
+
+```bash
+(
+  set -e
+  k=(kubectl --context=minikube )
+
+  vm=$(kubectl --context=minikube get vm demo11vm -o json)
+  vmi=$(kubectl --context=minikube get vmi demo11vm -o json)
+
+  patch=$(jq -n --argjson vm "$vm" --argjson vmi "$vmi" '
+    def add_hotplug($entry):
+      map(select(.name != $entry.name)) + [$entry];
+
+    $vm.spec.template.spec as $spec
+    | $vmi.spec as $live
+    | {
+        spec: {template: {spec: {
+          domain: {devices: {interfaces: (
+            ($spec.domain.devices.interfaces // $live.domain.devices.interfaces)
+            | add_hotplug({name: "hotplug-net", model: "virtio", bridge: {}})
+          )}},
+          networks: (
+            ($spec.networks // $live.networks)
+            | add_hotplug({name: "hotplug-net", multus: {networkName: "demo11-secondary"}})
+          )
+        }}}
+      }
+  ')
+
+  kubectl --context=minikube patch vm demo11vm --type=merge --patch "$patch"
+)
+```
+
+### 2.5 確認網卡熱插成功
+
+```bash
+kubectl --context=minikube get vmi demo11vm -o jsonpath='{.status.interfaces}{"\n"}'
+virtctl --context=minikube console demo11vm
+  ip -br link
+  sudo ip link set dev enp2s0 up
+  ip -br link show enp2s0
+    # lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+    # enp1s0           UP             76:28:32:1e:96:21 <BROADCAST,MULTICAST,UP,LOWER_UP>
+    # enp2s0           UP             ba:25:28:c0:9a:78 <BROADCAST,MULTICAST,UP,LOWER_UP>
+
+```
+
+### 2.6 熱拔除測試網卡
+
+在 Git Bash 用 `kubectl patch` 將 `demo11vm` 的 `hotplug-net` 設成 `state: absent`。以下指令需要 `jq`，會依名稱找出網卡，並在套用前確認該位置仍是 `hotplug-net`。保留對應的 `demo11-secondary` 網路設定。[KubeVirt 網卡熱拔除文件](https://kubevirt.io/user-guide/network/hotplug/interfaces/#removing-an-interface-from-a-running-vm)
+
+```bash
+(
+  set -e
+  k=(kubectl --context=minikube )
+
+  patch=$(kubectl --context=minikube get vm demo11vm -o json | jq -ce '
+    .spec.template.spec.domain.devices.interfaces
+    | map(.name) | index("hotplug-net")
+    | if . == null then error("找不到 hotplug-net") else . end
+    | "/spec/template/spec/domain/devices/interfaces/\(.)" as $path
+    | [
+        {op: "test", path: ($path + "/name"), value: "hotplug-net"},
+        {op: "add", path: ($path + "/state"), value: "absent"}
+      ]
+  ')
+
+  kubectl --context=minikube patch vm demo11vm --type=json --patch "$patch"
+)
+```
+
+接著登入客體確認：
+
+```bash
+virtctl --context=minikube console demo11vm
+  ip -br link
+    # lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+    # enp1s0           UP             76:28:32:1e:96:21 <BROADCAST,MULTICAST,UP,LOWER_UP>
+```
+
+在客體內執行 `ip -br link`。如果 `enp2s0` 消失，原本的 `enp1s0` 仍在，而且 VM 持續運行，就代表**熱拔除成功**。單純在客體把 `enp2s0` 設為 `DOWN` 時，該介面仍會出現在清單中。
+
+---
+
+# **Live Migration（即時遷移）
+
+> 要測試完整流程，至少需要兩個 Node，且目標 Node 必須能存取 VM 的磁碟。
+
+- 把正在執行的 KubeVirt 虛擬機從一個 Kubernetes 節點移到另一個節點。客體作業系統和應用程式在遷移期間繼續運作，切換時可能有短暫延遲。[KubeVirt 即時遷移文件](https://kubevirt.io/user-guide/operations/live_migration/)
+- 什麼時候用 => 適合在節點維護、升級或調整負載時使用，例如在重開節點前先把 VM 移走。若原節點已經故障，則需要透過故障復原機制在其他節點重啟 VM。
+
+### 用 Bash 測試 `demo11vm`
+
+先確認 VM 正在執行，且叢集有另一個可排程的節點。你的 VM 使用 `demo11dv` PVC 作為根磁碟。在一般的共用儲存遷移中，這個 PVC 需要支援 `ReadWriteMany`（RWX）。[KubeVirt 遷移條件](https://kubevirt.io/user-guide/operations/live_migration/#limitations)
+
+```bash
+kubectl --context=minikube get nodes
+kubectl --context=minikube get pvc demo11dv
+kubectl --context=minikube get vmi demo11vm -o wide
+
+kubectl --context=minikube wait vmi/demo11vm --for=condition=LiveMigratable --timeout=30s
+virtctl --context=minikube migrate demo11vm
+```
+
+遷移開始後，觀察 VM 所在節點和遷移狀態。
+
+```bash
+kubectl --context=minikube get vmi demo11vm -o wide --watch
+```
+
+看到 `NODE` 換成另一個節點後，按 `Ctrl+C`，再確認這次遷移的結果。
+
+```bash
+kubectl --context=minikube get vmi demo11vm -o jsonpath='{.status.migrationState}{"\n"}'
+```
+
+成功時，`sourceNode` 和 `targetNode` 應不同，且 `completed` 應為 `true`、`failed` 不應為 `true`。
+
+---
+# Readiness & Liveness Probes for VMs
+
+- <https://kubevirt.io/user-guide/user_workloads/liveness_and_readiness_probes/>
+
+> 要檢查的是 **VM 裡的客體作業系統是否有回應**，請用 `guestAgentPing`。選用這種探針時，必須在 VM 裡安裝並啟動 `qemu-guest-agent`。
+
+- **Readiness Probe**：Guest Agent 能回應時，VMI 可被標記為就緒；探針失敗會讓 VMI 變成未就緒。
+- **Liveness Probe**：Guest Agent 連續無法回應並達到失敗門檻時，KubeVirt 會終止目前的 VMI。你的 `demo11vm` 使用 `runStrategy: Always`，因此會重新啟動。
+
+> 如果你只想確認 **VMI 是否處於 `Running` 狀態**，用 `kubectl get vmi demo11vm` 即可，這項狀態查詢不需要 Guest Agent。
+
+在 `demo11vm` 的 VM 範本加入兩個 `guestAgentPing` 探針，檢查客體內的 **QEMU Guest Agent 是否有回應**。這個設定不需要應用程式端點。
+
+### 1. 確認 Guest Agent 已連線
+
+在 Git Bash 執行：
+
+```bash
+kubectl --context=minikube wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s
+```
+
+如果逾時，先登入 Fedora 客體，安裝並啟動 Agent，再回到 Git Bash 重跑檢查。
+
+```bash
+vertctl --context-minikube console demo11vm
+  sudo apt-get update -y
+  sudo apt-get install qemu-guest-agent -y
+
+  sudo systemctl start qemu-guest-agent
+  sudo systemctl status qemu-guest-agent
+  sudo systemctl is-active qemu-guest-agent
+    # active
+```
+
+### 2.1 用 `kubectl patch` 加入readinessProbe探針
+
+```bash
+kubectl --context=minikube patch vm demo11vm --type=json --patch '[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/readinessProbe",
+    "value": {
+      "guestAgentPing": {},
+      "initialDelaySeconds": 15,
+      "periodSeconds": 10,
+      "timeoutSeconds": 5,
+      "failureThreshold": 3
+    }
+  }
+]'
+
+
+kubectl --context=minikube wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s 
+kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
+```
+
+這組範例設定讓 Readiness 較早開始檢查，並給 Liveness 較長的啟動寬限期。若已有探針，這個 patch 會替換原設定。
+
+### 2.2 重啟 VM 並驗證
+
+重啟會短暫中斷 VM，讓新 VMI 採用探針設定。
+
+```bash
+virtctl --context=minikube restart demo11vm
+kubectl --context=minikube get vmi demo11vm --watch
+```
+
+等新 VMI 顯示 `Running`、`READY=True`，按 `Ctrl+C`，再確認兩個探針都出現在新 VMI：
+
+# 3 用 `kubectl patch` 加入livenessProbe探針
+
+```bash
+kubectl --context=minikube patch vm demo11vm --type=json  --patch='[{"op":"add","path":"/spec/template/spec/livenessProbe","value":{"guestAgentPing":{},"initialDelaySeconds":120,"periodSeconds":10,"timeoutSeconds":5,"failureThreshold":6}}]'
+
+kubectl --context=minikube wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s
+kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
+
+virtctl --context=minikube restart demo11vm
+kubectl --context=minikube get vmi demo11vm --watch
+```
+
+# 4 Verify readinessProbe and livenessProbe
+```bash
+kubectl --context=minikube get vmi demo11vm -o jsonpath='{.spec.readinessProbe}{"\n"}{.spec.livenessProbe}{"\n"}'
+  # {"failureThreshold":3,"guestAgentPing":{},"initialDelaySeconds":15,"periodSeconds":10,"successThreshold":1,"timeoutSeconds":5}
+  # {"failureThreshold":6,"guestAgentPing":{},"initialDelaySeconds":120,"periodSeconds":10,"successThreshold":1,"timeoutSeconds":5}
+
+kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
+  # virtualmachineinstance.kubevirt.io/demo11vm condition met
+```
+
+`READY=True` 表示就緒檢查已通過。Liveness 持續失敗達到門檻時，KubeVirt 會終止該 VMI，而 `demo11vm` 的 `runStrategy: Always` 會讓 VM 再次啟動。
+
+---
+
+# Disk Expansion
+
+- <https://kubevirt.io/user-guide/storage/disks_and_volumes/#disk-expansion>
+
+# KubeVirt 磁碟擴容（Disk Expansion）學習筆記
+
+## 1. 概述（Overview）
+
+KubeVirt Disk Expansion 的目的是增加 Virtual
+Machine（VM）可使用的磁碟容量。
+
+整個流程分為兩個主要部分：
+
+1.  **基礎儲存與虛擬磁碟擴容（Infrastructure / Virtual Disk
+    Expansion）：** 增加 PVC 的儲存需求容量，再由 KubeVirt
+    偵測容量變更並擴大虛擬磁碟。
+2.  **Guest OS 擴容（Guest OS Expansion）：** 在 VM 內部延伸
+    Partition（磁碟分割區）並調整
+    Filesystem（檔案系統），讓作業系統真正使用新增的空間。
+
+> **重要：** PVC 和 Virtual Disk 容量增加後，不代表 Guest OS 內部的
+> Partition 和 Filesystem 也已自動擴大。這是兩個不同的階段。
+
+------------------------------------------------------------------------
+
+## 2. KubeVirt 磁碟擴容的運作方式
+
+以下流程圖呈現磁碟擴容的主要步驟。
+
+``` mermaid
+flowchart LR
+    A["VM 正在運行<br/>磁碟維持目前容量"]
+    B["增加 PVC 儲存需求容量"]
+    C["PVC 完成擴容"]
+    D["KubeVirt 偵測到<br/>容量變更"]
+    E["KubeVirt 通知 VM<br/>底層磁碟容量已增加"]
+    F["擴大 Disk Image<br/>（Filesystem PVC）"]
+    G["預留檔案系統<br/>所需的額外空間"]
+
+    A --> B --> C --> D --> E --> F --> G
+```
+
+### 逐步說明（Step-by-step）
+
+1.  **VM 正在運行（VM Running）**
+    -   VM 使用由 PVC 提供儲存空間的 Virtual Disk。
+    -   PVC 目前具有既定的儲存容量。
+2.  **增加 PVC 的儲存需求（Increase PVC Request）**
+    -   提高 PVC 所要求的儲存容量。
+    -   Kubernetes 依照 StorageClass 及底層 Storage Provisioner
+        的支援能力執行 Volume Expansion。
+3.  **PVC 完成擴容（PVC Expanded）**
+    -   PVC 反映增加後的儲存容量。
+4.  **KubeVirt 偵測容量變更（KubeVirt Detects Size Change）**
+    -   KubeVirt 偵測底層 Volume 的容量已增加。
+    -   KubeVirt 通知 VM，底層磁碟容量已經變更。
+5.  **擴大 Disk Image（Disk Image Expansion）**
+    -   如果磁碟是由 **Filesystem PVC** 提供，KubeVirt 會擴大 Disk Image
+        檔案，以使用新增的空間。
+    -   KubeVirt 會預留一部分空間供底層檔案系統使用。
+
+### Filesystem PVC 與 Filesystem Overhead
+
+當使用 Filesystem PVC 時，Virtual Disk Image 是一個儲存在 PVC
+檔案系統中的檔案。
+
+因此，Disk Image 不能使用 PVC
+的全部容量，必須保留部分空間給底層檔案系統使用，以避免檔案系統本身沒有足夠的可用空間。
+
+預留的實際容量取決於相關設定；原始示意圖並沒有指定固定的百分比。
+
+------------------------------------------------------------------------
+
+## 3. VM 內部仍需要執行的操作（What You Still Need to Do Inside the VM）
+
+KubeVirt 擴大 Virtual Disk 後，Guest OS 仍需要延伸 Partition，並調整
+Filesystem，才能使用新增的磁碟空間。
+
+``` mermaid
+flowchart TD
+    A["KubeVirt 擴大 Virtual Disk"]
+    B["Guest OS 偵測到磁碟容量增加"]
+    C{"Guest OS 作業系統"}
+
+    A --> B --> C
+
+    C -->|"Linux"| L1["延伸 Partition"]
+    L1 --> L2["調整 Filesystem 容量"]
+    L2 --> L3["Linux 可以使用新增空間"]
+
+    C -->|"Windows"| W1["延伸 Partition"]
+    W1 --> W2["延伸 Volume / Filesystem"]
+    W2 --> W3["Windows 可以使用新增空間"]
+```
+
+### 3.1 Linux 操作範例
+
+原始示意圖提供以下指令：
+
+``` bash
+# 延伸 /dev/vda 上的第 1 個 Partition
+sudo growpart /dev/vda 1
+
+# 調整該 Partition 上的 Filesystem 容量
+sudo resize2fs /dev/vda1
+```
+
+**指令說明**
+
+  -------------------------------------------------------------------------
+  指令                                用途
+  ----------------------------------- -------------------------------------
+  `growpart /dev/vda 1`               延伸 `/dev/vda` 上的第 1 個
+                                      Partition，使其使用新增的磁碟空間。
+
+  `resize2fs /dev/vda1`               調整 ext2/ext3/ext4 Filesystem
+                                      的容量，以使用 Partition
+                                      中可用的空間。
+  -------------------------------------------------------------------------
+
+**注意事項：**
+
+以上指令是假設磁碟名稱為 `/dev/vda`、Partition 為 `/dev/vda1`，且使用
+ext 系列 Filesystem。
+
+實際操作前，必須先確認 VM 的磁碟名稱、Partition 編號及 Filesystem
+類型。其他 Filesystem 必須使用相應的擴容工具。
+
+### 3.2 Windows 操作範例
+
+對於 Windows VM，即使 KubeVirt 已經擴大 Virtual Disk，新增的容量也不代表
+Windows 可以立即使用。
+
+需要在 Windows Guest OS 內執行以下操作：
+
+1.  開啟 **Disk Management（磁碟管理）**。
+2.  確認磁碟已顯示增加後的容量。
+3.  找出新增的 Unallocated Space（未配置空間）。
+4.  對需要擴大的 Partition / Volume 執行 Extend Volume。
+5.  確認 Windows 顯示的 Volume 容量已增加。
+
+``` mermaid
+flowchart TD
+    A["KubeVirt 擴大 Virtual Disk"]
+    B["Windows 偵測到較大的磁碟"]
+    C["開啟 Disk Management"]
+    D["確認 Unallocated Space"]
+    E["執行 Extend Volume"]
+    F["確認新的 Volume 容量"]
+
+    A --> B --> C --> D --> E --> F
+```
+
+------------------------------------------------------------------------
+
+## 4. 磁碟擴容的必要條件（Requirements）
+
+原始資料指出兩項主要要求。
+
+``` mermaid
+flowchart TD
+    A["開始執行 Disk Expansion"]
+    B{"StorageClass 是否支援<br/>Volume Expansion？"}
+    C{"VM Disk 是否由<br/>PVC 提供儲存？"}
+    D["StorageClass 必須設定<br/>allowVolumeExpansion: true"]
+    E["VM Disk 必須由 PVC 提供"]
+    F["符合必要條件<br/>可以進行擴容"]
+    X["不符合條件<br/>無法依照此擴容流程執行"]
+
+    A --> B
+    B -->|"否"| X
+    B -->|"是"| C
+    C -->|"否"| X
+    C -->|"是"| F
+
+    D -.-> B
+    E -.-> C
+```
+
+### 條件一：StorageClass 必須支援 Volume Expansion
+
+StorageClass 必須設定：
+
+``` yaml
+allowVolumeExpansion: true
+```
+
+設定範例：
+
+``` yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: expandable-storage
+provisioner: example.csi.driver
+allowVolumeExpansion: true
+```
+
+> `example.csi.driver` 是示意用的 Provisioner 名稱。實際使用時，應替換成
+> Kubernetes Cluster 中已配置的 CSI Driver。
+
+### 條件二：VM Disk 必須由 PVC 提供儲存
+
+VM 的 Disk 必須使用 PersistentVolumeClaim（PVC）作為儲存來源。
+
+概念架構如下：
+
+``` mermaid
+flowchart TD
+    VM["KubeVirt VirtualMachine"]
+    VMI["VirtualMachineInstance"]
+    DISK["Virtual Disk"]
+    PVC["PersistentVolumeClaim"]
+    PV["PersistentVolume"]
+    STORAGE["底層 Storage"]
+
+    VM --> VMI
+    VMI --> DISK
+    DISK --> PVC
+    PVC --> PV
+    PV --> STORAGE
+```
+
+PVC 提供持久性儲存容量，也是執行此類擴容操作的重要基礎。
+
+------------------------------------------------------------------------
+
+## 5. 完整端到端擴容流程（End-to-End Expansion Workflow）
+
+以下流程整合必要條件、PVC 擴容、KubeVirt Virtual Disk 擴容，以及 Guest
+OS 內部的操作。
+
+``` mermaid
+flowchart TD
+    START(["開始 Disk Expansion"])
+    R1{"StorageClass 是否設定<br/>allowVolumeExpansion: true？"}
+    R2{"VM Disk 是否由<br/>PVC 提供儲存？"}
+    STOP(["停止：不符合必要條件"])
+
+    PVC["增加 PVC 儲存需求容量"]
+    EXPAND["Kubernetes 擴大 PVC"]
+    DETECT["KubeVirt 偵測容量變更"]
+    DISK["KubeVirt 擴大 Virtual Disk"]
+    FS["Filesystem PVC？<br/>擴大 Disk Image 並預留 Overhead"]
+    GUEST["Guest OS 偵測到較大的磁碟"]
+    OS{"Guest OS 類型"}
+
+    LINUX["Linux：<br/>growpart + Filesystem Resize"]
+    WINDOWS["Windows：<br/>Extend Partition / Volume"]
+    VERIFY["確認 Partition 與 Filesystem 容量"]
+    DONE(["新增磁碟空間可以使用"])
+
+    START --> R1
+    R1 -->|"否"| STOP
+    R1 -->|"是"| R2
+    R2 -->|"否"| STOP
+    R2 -->|"是"| PVC
+    PVC --> EXPAND --> DETECT --> DISK --> FS
+    FS --> GUEST --> OS
+    OS -->|"Linux"| LINUX
+    OS -->|"Windows"| WINDOWS
+    LINUX --> VERIFY
+    WINDOWS --> VERIFY
+    VERIFY --> DONE
+```
+
+------------------------------------------------------------------------
+
+## 6. 各層的責任（Responsibility by Layer）
+
+  --------------------------------------------------------------------------------------
+  Layer                   Component               負責工作
+  ----------------------- ----------------------- --------------------------------------
+  Storage Configuration   StorageClass            透過 `allowVolumeExpansion: true` 允許
+                                                  Volume Expansion。
+
+  Persistent Storage      PVC / PV                提供擴大後的持久性儲存容量。
+
+  Virtualization          KubeVirt                偵測容量變更並擴大 Virtual Disk。對於
+                                                  Filesystem PVC，擴大 Disk Image
+                                                  檔案，同時預留底層檔案系統所需空間。
+
+  Guest Operating System  Linux / Windows         延伸 Partition，並調整 Filesystem
+                                                  容量。
+  --------------------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+## 7. 重點整理（Key Takeaways）
+
+1.  **先擴大 PVC。** 必須先增加底層 Persistent Storage 的容量。
+2.  **KubeVirt 負責 Virtual Disk Expansion。** KubeVirt 偵測 Volume
+    容量增加；如果磁碟由 Filesystem PVC 提供，則會擴大 Disk Image 檔案。
+3.  **必須預留 Filesystem Overhead。** Disk Image 不應使用 PVC
+    檔案系統的全部空間。
+4.  **Guest OS 仍需要執行擴容操作。** Linux 或 Windows 必須延伸
+    Partition 並調整 Filesystem，應用程式才能使用新增容量。
+5.  **確認擴容必要條件。** StorageClass 必須支援 Volume Expansion，而且
+    VM Disk 必須由 PVC 提供儲存。
+
+### 最重要的觀念
+
+**PVC Expansion → KubeVirt Virtual Disk Expansion → Guest OS Partition /
+Filesystem Expansion**
+
+這是三個不同的階段。完成其中一個階段，不代表後續階段也已經完成。
+
+## Wrapping Up
+- Risize the PVC, KubeVirt detects and propagates the change
+- Extend the filesystem inside the VM
+- No downtime, no complex steps
+
+---
+
+# Hands on Disk Expansion
+
+> 用 Minikube 的 **CSI HostPath driver** 建立一個允許擴容的 StorageClass，讓 `demo13vm` 掛上一顆 **1 GiB 的測試資料碟**，再把同一個 PVC 擴到 **2 GiB**。PV 會由 CSI driver 自動建立。這個測試不需要碰 `demo11vm` 的根磁碟。
+
+- [Minikube CSI HostPath 文件](https://minikube.sigs.k8s.io/docs/tutorials/volume_snapshots_and_csi/) · 
+- [Kubernetes PVC 擴容文件](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)
+
+### 1. 啟用 CSI driver 並建立 StorageClass
+
+在 Git Bash 執行：
+
+```bash
+minikube -p minikube addons enable csi-hostpath-driver
+
+kubectl --context=minikube get csidriver hostpath.csi.k8s.io
+kubectl --context=minikube -n kube-system get pods | grep -i hostpath
+```
+
+等 CSI Pod 就緒後，建立測試用 StorageClass 和 PVC：
+
+```bash
+kubectl --context=minikube apply -f - <<'EOF'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: csi-expand-sc
+provisioner: hostpath.csi.k8s.io
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: demo13-pvc
+spec:
+  storageClassName: csi-expand-sc
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Block
+  resources:
+    requests:
+      storage: 1Gi
+EOF
+```
+
+這裡用 `Block` 資料碟，讓你直接在客體確認磁碟容量變化，無需先處理分割區或檔案系統。
+
+### 2. 建立 `demo13vm` 並記錄初始磁碟大小
+
+用 CirrOS 啟動測試 VM，並把 `demo13-pvc` 掛成第二顆磁碟：
+
+```bash
+kubectl --context=minikube apply -f - <<'EOF'
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: demo13vm
+spec:
+  runStrategy: Always
+  template:
+    spec:
+      domain:
+        resources:
+          requests:
+            memory: 512Mi
+        devices:
+          disks:
+            - name: boot
+              bootOrder: 1
+              disk:
+                bus: virtio
+            - name: data
+              disk:
+                bus: virtio
+      volumes:
+        - name: boot
+          containerDisk:
+            image: quay.io/kubevirt/cirros-container-disk-demo:latest
+        - name: data
+          persistentVolumeClaim:
+            claimName: demo13-pvc
+EOF
+
+kubectl --context=minikube get pvc demo13-pvc -w
+```
+
+PVC 顯示 `Bound` 後按 `Ctrl+C`。`VOLUME` 欄位就是自動建立的 PV。登入 VM 後執行 `cat /proc/partitions`，記下第二顆磁碟的大小，通常是 `vdb`。
+
+```bash
+virtctl --context=minikube console demo13vm
+  # login as 'cirros' user. default password: 'gocubsgo'. use 'sudo' for root.
+```
+
+### 3. 將同一個 PVC 從 1 GiB 擴到 2 GiB
+
+按 `Ctrl+]` 回到 Git Bash，保持 VM 運行：
+
+```bash
+kubectl --context=minikube patch pvc demo13-pvc --type=merge --patch '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'
+kubectl --context=minikube wait pvc/demo13-pvc --for=jsonpath='{.status.capacity.storage}'=2Gi --timeout=5m
+
+pv=$(kubectl --context=minikube get pvc demo13-pvc -o jsonpath='{.spec.volumeName}')
+kubectl --context=minikube get pvc demo13-pvc
+kubectl --context=minikube get pv "$pv"
+```
+
+再回到客體執行 `cat /proc/partitions`。**同一個 PVC 和 PV 都顯示 `2Gi`，而且客體在未重啟的情況下看到第二顆磁碟變大**，才算通過線上擴容測試。[KubeVirt 磁碟擴容文件](https://kubevirt.io/user-guide/storage/disks_and_volumes/#disk-expansion)
+
+```text
+cat /proc/partitions
+major minor  #blocks  name
+
+   1        0      65536 ram0
+   1        1      65536 ram1
+   1        2      65536 ram2
+   1        3      65536 ram3
+   1        4      65536 ram4
+   1        5      65536 ram5
+   1        6      65536 ram6
+   1        7      65536 ram7
+   1        8      65536 ram8
+   1        9      65536 ram9
+   1       10      65536 ram10
+   1       11      65536 ram11
+   1       12      65536 ram12
+   1       13      65536 ram13
+   1       14      65536 ram14
+   1       15      65536 ram15
+ 253        0      45056 vda
+ 253        1      35823 vda1
+ 253       15       8192 vda15
+ 253       16    1048576 vdb
+$ [  179.623661] random: nonblocking pool is initialized
+[  290.345218] virtio_blk virtio4: new size: 2097152 512-byte logical blocks (1.07 GB/1.00 GiB)
+
+```
+
+- **PVC 容量一直停在 `1Gi`**：執行 `kubectl --context=minikube describe pvc demo13-pvc` 查看 `Events`。Minikube addon 的驅動設定會因版本而異。如果事件指出驅動未啟用擴容，要檢查 `csi-resizer` 和驅動的 `--enable-volume-expansion` 設定。單靠 StorageClass 的欄位無法啟用驅動功能。[Minikube addon 擴容議題](https://github.com/kubernetes/minikube/issues/19999)
+- **PVC 已是 `2Gi`，客體仍看到 `1Gi`**：CSI 擴容已完成。先確認你目前的 KubeVirt 版本是否需要啟用 `ExpandDisks`。如果重啟後才看到 `2Gi`，這次驗證的是離線擴容。[KubeVirt 功能開關文件](https://kubevirt.io/user-guide/cluster_admin/activating_feature_gates/)
+
+---
