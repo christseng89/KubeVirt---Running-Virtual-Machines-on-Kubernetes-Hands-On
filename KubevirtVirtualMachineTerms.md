@@ -22,76 +22,14 @@ my-vm-v2
 
 ```
 ---
-# VM Spec for Auto QA
 
-KubeVirt 沒有單一 `runStrategy` 可以同時滿足這兩個需求。
-
-建議使用以下方式：
-
-**0. Default Halted**
-
-```
-spec:
-  runStrategy: Halted
-```
-
-**1. Manual Start + Auto Restart on Failure**
-
-```
-spec:
-  runStrategy: RerunOnFailure
-```
-
-**2. Manual Stop**
-
-```
-kubectl patch vm fedora-vm --type merge -p '{"spec":{"runStrategy":"Halted"}}'
-```
-
-**3. Manual Start**
-
-```
-kubectl patch vm fedora-vm --type merge -p '{"spec":{"runStrategy":"RerunOnFailure"}}'
-```
-
-**簡單來說：**
-
-- Start：使用 `RerunOnFailure`，故障時自動 Restart。
-- Stop：切換至 `Halted`，不再自動 Restart。
-
-這是最簡單的實現方式。
-
-```mermaid
-flowchart TD
-    A["Halted<br/>預設停止"] 
-    B["Administrator Start"]
-    C["RerunOnFailure<br/>VM Running"]
-    D{"VM 是否發生 Failure?"}
-    E["自動 Restart VMI"]
-    F["Administrator Stop"]
-    G["Halted<br/>停止，不再自動啟動"]
-    H["正常完成<br/>不自動 Restart"]
-
-    A --> B
-    B --> C
-    C --> D
-    D -->|Yes| E
-    E --> C
-    D -->|No| H
-    C --> F
-    F --> G
-    G --> B
-
-```
----
-
-# Kubuvirt images
+## Kubuvirt images
 
 - <https://hub.docker.com/search?q=kubevirt>
 
 ---
 
-# Cloud-init
+## Cloud-init
 
 - demov2vm <https://docs.cloud-init.io/en/latest/explanation/format/cloud-config.html#user-data-formats-cloud-config>
 - demov3vm 
