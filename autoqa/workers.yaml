@@ -1,0 +1,68 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstanceReplicaSet
+metadata:
+  name: autoqa
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: autoqa-worker
+  template:
+    metadata:
+      labels:
+        app: autoqa-worker
+    spec:
+      domain:
+        cpu:
+          cores: 1
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+        devices:
+          interfaces:
+            - name: default
+              masquerade: {}
+          disks:
+            - name: root
+              disk: {bus: virtio}
+            - name: init
+              disk: {bus: virtio}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: root
+          containerDisk:
+            image: kubevirt/fedora-cloud-container-disk-demo:latest
+        - name: init
+          cloudInitNoCloud:
+            secretRef:
+              name: autoqa-init
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: autoqa
+spec:
+  scaleTargetRef:
+    apiVersion: kubevirt.io/v1
+    kind: VirtualMachineInstanceReplicaSet
+    name: autoqa
+  minReplicas: 2
+  maxReplicas: 4
+  behavior:
+    scaleDown:
+      selectPolicy: Disabled
+    scaleUp:
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: AverageValue
+          averageValue: 600m
