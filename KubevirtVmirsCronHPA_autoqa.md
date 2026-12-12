@@ -153,6 +153,90 @@ exec ./autoqa run --case "$1"
 
 You will also need a VM containerDisk image containing your AutoQA software and dependencies, and a `cases.txt` containing your actual test IDs.
 
+### 5.1. Test the CronJob scheduler at the next minute
+
+Run this block in Git Bash with `jq` installed and Minikube selected as in section 3. Wait for any earlier test to finish. This runs the currently installed case list once through the Kubernetes CronJob controller. It leaves `nightly` and `cutoff` unchanged. Avoid overlapping the weekday 20:00 start or the daily 07:00 cutoff.
+
+The temporary schedule uses Taipei time. If fewer than 10 seconds remain before the next minute, the script allows one extra minute for creation. Keep the terminal open until the Job finishes. The script then deletes the temporary CronJob and keeps the Job, logs and reports for verification.
+
+```bash
+(
+  set -euo pipefail
+  k() { kubectl -n autoqa "$@"; }
+  [[ $(kubectl config current-context) == minikube ]] || {
+    echo "Select the minikube context first." >&2
+    exit 1
+  }
+
+  # CronJob concurrencyPolicy does not prevent overlap across different CronJobs.
+  busy=$(k get jobs -o json | jq -r '
+    .items[] | select(any(.status.conditions[]?;
+      (.type == "Complete" or .type == "Failed") and .status == "True") | not)
+    | .metadata.name')
+  workers=$(k get vmi -l app=autoqa-worker -o name)
+  if [[ -n "$busy" || -n "$workers" ]]; then
+    echo "AutoQA is busy. Wait for Jobs and worker shutdowns to finish." >&2
+    exit 1
+  fi
+
+  # Copy only the nightly spec. Compute the next minute across date rollovers.
+  template=$(k get cronjob nightly -o json)
+  now=$(date +%s)
+  target=$(( (now + 9) / 60 * 60 + 60 ))
+  schedule=$(TZ=UTC-8 date -d "@$target" '+%-M %-H %-d %-m *')
+  temp="autoqa-test-$target"
+  echo "Starting at $(TZ=UTC-8 date -d "@$target" '+%F %R') Taipei time"
+  jq --arg name "$temp" --arg schedule "$schedule" '
+    {apiVersion, kind, metadata: {name: $name}, spec}
+    | .spec.schedule = $schedule
+    | .spec.timeZone = "Asia/Taipei"
+    | .spec.suspend = false
+    | .spec.startingDeadlineSeconds = 120
+  ' <<< "$template" | k create -f -
+
+  # Clean up only the new schedule, even on failure or Ctrl+C.
+  trap 'k delete cronjob "$temp" --cascade=orphan --ignore-not-found' EXIT
+  trap 'exit 130' INT TERM
+
+  job=""
+  until [[ -n "$job" ]]; do
+    job=$(k get jobs -o json | jq -r --arg name "$temp" '
+      .items[] | select(any(.metadata.ownerReferences[]?; .name == $name))
+      | .metadata.name' | tr -d '\r')
+    [[ -n "$job" ]] && break
+    if (( $(date +%s) > target + 150 )); then
+      k describe cronjob "$temp"
+      exit 1
+    fi
+    sleep 5
+  done
+
+  echo "Follow in another terminal: kubectl -n autoqa logs -f job/$job"
+  echo "Verify afterwards from the autoqa directory: bash verify.sh $job"
+  while true; do
+    state=$(k get job "$job" -o json | jq -r '
+      .status.conditions[]? | select(.status == "True") | .type' | tr -d '\r')
+    if grep -qx Complete <<< "$state"; then
+      k logs "job/$job" --tail=5
+      break
+    elif grep -qx Failed <<< "$state"; then
+      k describe job "$job"
+      k logs "job/$job" --tail=20
+      exit 1
+    fi
+    sleep 10
+  done
+)
+```
+
+Confirm the temporary CronJob is gone and the test Job remains available.
+
+```bash
+kubectl -n autoqa get cronjobs,jobs
+```
+
+If you interrupt the script after the Job starts, the Job continues. If the terminal closes before cleanup, find the exact `autoqa-test-...` name with `kubectl -n autoqa get cronjobs` and run `kubectl -n autoqa delete cronjob NAME --cascade=orphan` for that temporary name only.
+
 ## 6. Enable automatic overnight execution
 
 After successful manual testing, enable the schedule.
