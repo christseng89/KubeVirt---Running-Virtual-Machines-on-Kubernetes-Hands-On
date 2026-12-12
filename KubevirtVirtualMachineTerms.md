@@ -23,29 +23,77 @@ my-vm-v2
 ```
 ---
 
+## Kubevirt Docs
+
+- Minikube <https://kubevirt.io/quickstart_minikube/>
+- User Guide <https://kubevirt.io/user-guide/>
+- API Reference <https://kubevirt.io/api-reference/main/index.html>
+
 ## Kubuvirt images
 
 - <https://hub.docker.com/search?q=kubevirt>
 
----
+## Set Default Context
+
+```bash
+kubectl config use-context minikube
+alias virtctl='virtctl --context=minikube'
+```
 
 ## Cloud-init
 
 - demov2vm <https://docs.cloud-init.io/en/latest/explanation/format/cloud-config.html#user-data-formats-cloud-config>
-- demov3vm 
+
+
+## Hands on demo2vm, demo3vm, demo4vm
+
+### Demo2vm
+
+```bash
+kubectl apply -f demo2vm.yaml
+kubectl get vm,vmi
+
+virtctl console demo2vm
+  free -h
+  exit
+
+kubectl delete -f demo2vm.yaml
+```
+
+### Demo3vm w Base64
+
 ```bash
 sed -i 's/\r$//' demo3_cloudconfigfile
 base64 -w 0 demo3_cloudconfigfile
 echo '...' | base64 -d # Not secured
 ```
 
-```yaml
+```yaml demo3vm.yaml
 userDataBase64: ...
 ```
-- demov4vm
 
 ```bash
-virtctl --context=minikube create vm --name=demo4vm --user=fedora --password-file=./demo4password --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo | kubectl --context=minikube apply --dry-run=client -o yaml -f -
+kubectl apply -f demo3vm.yaml
+kubectl get vm,vmi
+virtctl cosole demo3vm
+  free -h
+
+kubectl delete -f demo3vm.yaml
+
+```
+
+### Demov4vm via Virtctl
+
+```bash
+virtctl create vm --name=demo4vm --user=fedora --password-file=./demo4password --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo | kubectl apply --dry-run=client -o yaml -f -
+
+virtctl create vm --name=demo4vm --user=fedora --password-file=./demo4password --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo | kubectl apply -o yaml -f -
+
+kubectl get vm,vmi
+virtctl console demo4vm
+
+kubectl delete vm demo4vm
+
 ```
 
 ---
@@ -60,6 +108,35 @@ virtctl --context=minikube create vm --name=demo4vm --user=fedora --password-fil
 
 > KubeVirt provides two CRDs for instance types, a cluster wide VirtualMachineClusterInstancetype and a namespaced VirtualMachineInstancetype.
 
+```bash
+kubectl get crd | grep instancetype.kubevirt
+# virtualmachineclusterinstancetypes.instancetype.kubevirt.io   2026-12-03T11:15:05Z
+# virtualmachineclusterpreferences.instancetype.kubevirt.io     2026-12-03T11:15:05Z
+# virtualmachineinstancetypes.instancetype.kubevirt.io          2026-12-03T11:15:05Z
+# virtualmachinepreferences.instancetype.kubevirt.io            2026-12-03T11:15:05Z
+
+kubectl get virtualmachineclusterinstancetypes
+kubectl get virtualmachineclusterinstancetypes cx1.2xlarge -o yaml
+
+```
+
+### Define Custom Instance Type
+
+```bash
+virtctl create instancetype --help
+virtctl create instancetype --name=thinknyx.small --cpu=2 --memory=512Mi | kubectl apply --dry-run=client -o yaml -f -
+
+virtctl create instancetype --name=thinknyx.small --cpu=2 --memory=512Mi | kubectl apply --dry-run=client -o yaml -f - > 05_instancetype.yaml
+
+kubectl apply -f 05_instancetype.yaml
+kubectl get virtualmachineclusterinstancetypes | grep thinknyx.small
+
+kubectl describe virtualmachineclusterinstancetypes thinknyx.small
+kubectl get virtualmachineclusterinstancetypes thinknyx.small -o yaml
+```
+
+---
+
 ## Preference
 - Preferred VM hardware and runtime settings
   - Firmware: BIOS/UEFI
@@ -69,83 +146,61 @@ virtctl --context=minikube create vm --name=demo4vm --user=fedora --password-fil
 
 > KubeVirt also provides two preference based CRDs, a cluster wide VirtualMachineClusterPreference and namespaced VirtualMachinePreference.  
 
-# Define Custom Instance Type
 
 ```bash
-kubectl --context=minikube get crd | grep instancetype.kubevirt
+kubectl get crd | grep instancetype.kubevirt
 # virtualmachineclusterinstancetypes.instancetype.kubevirt.io   2026-12-03T11:15:05Z
 # virtualmachineclusterpreferences.instancetype.kubevirt.io     2026-12-03T11:15:05Z
 # virtualmachineinstancetypes.instancetype.kubevirt.io          2026-12-03T11:15:05Z
 # virtualmachinepreferences.instancetype.kubevirt.io            2026-12-03T11:15:05Z
 
-kubectl --context=minikube get virtualmachineclusterinstancetypes
-kubectl --context=minikube get virtualmachineclusterinstancetypes cx1.2xlarge -o yaml
-
-virtctl --context=minikube create instancetype --help
-virtctl --context=minikube create instancetype --name=thinknyx.small --cpu=2 --memory=512Mi | kubectl --context=minikube apply --dry-run=client -o yaml -f -
-
-virtctl --context=minikube create instancetype --name=thinknyx.small --cpu=2 --memory=512Mi | kubectl --context=minikube apply --dry-run=client -o yaml -f - > 05_instancetype.yaml
-
-kubectl --context=minikube apply -f 05_instancetype.yaml
-kubectl --context=minikube get virtualmachineclusterinstancetypes | grep thinknyx.small
-
-kubectl --context=minikube describe virtualmachineclusterinstancetypes thinknyx.small
-kubectl --context=minikube get virtualmachineclusterinstancetypes thinknyx.small -o yaml
+kubectl get virtualmachineclusterpreferences
+kubectl get virtualmachineclusterpreferences centos.stream10 -o yaml
+kubectl get virtualmachineclusterpreferences linux -o yaml
+kubectl get virtualmachineclusterpreferences windows.11 -o yaml
 ```
 
----
-
-## Custom Preference
+### Define Custom Preference
 
 ```bash
-kubectl --context=minikube get crd | grep instancetype.kubevirt
-# virtualmachineclusterinstancetypes.instancetype.kubevirt.io   2026-12-03T11:15:05Z
-# virtualmachineclusterpreferences.instancetype.kubevirt.io     2026-12-03T11:15:05Z
-# virtualmachineinstancetypes.instancetype.kubevirt.io          2026-12-03T11:15:05Z
-# virtualmachinepreferences.instancetype.kubevirt.io            2026-12-03T11:15:05Z
+virtctl create preference --help
+virtctl create preference --name=thinknyx.linux --cpu-topology=sockets | kubectl apply --dry-run=client -o yaml -f -
 
-kubectl --context=minikube get virtualmachineclusterpreferences
-kubectl --context=minikube get virtualmachineclusterpreferences centos.stream10 -o yaml
-kubectl --context=minikube get virtualmachineclusterpreferences linux -o yaml
-kubectl --context=minikube get virtualmachineclusterpreferences windows.11 -o yaml
+virtctl create preference --name=thinknyx.linux --cpu-topology=sockets | kubectl apply --dry-run=client -o yaml -f - > 05_preference.yaml
 
-virtctl --context=minikube create preference --help
-virtctl --context=minikube create preference --name=thinknyx.linux --cpu-topology=sockets | kubectl --context=minikube apply --dry-run=client -o yaml -f -
+kubectl apply -f 05_preference.yaml
+kubectl get virtualmachineclusterpreferences | grep thinknyx.linux
 
-virtctl --context=minikube create preference --name=thinknyx.linux --cpu-topology=sockets | kubectl --context=minikube apply --dry-run=client -o yaml -f - > 05_preference.yaml
-
-kubectl --context=minikube apply -f 05_preference.yaml
-kubectl --context=minikube get virtualmachineclusterpreferences | grep thinknyx.linux
-
-kubectl --context=minikube describe virtualmachineclusterpreferences thinknyx.linux
-kubectl --context=minikube get virtualmachineclusterpreferences thinknyx.linux -o yaml
+kubectl describe virtualmachineclusterpreferences thinknyx.linux
+kubectl get virtualmachineclusterpreferences thinknyx.linux -o yaml
 ```
 
 ---
-# Create a VM to use Custom instancetype and preference
+## Create a demo5vm VM to use Custom instancetype and preference
 
 ```bash
 virtctl create vm --help
-virtctl create vm --name=demo5vm --password-file=./demo4password --instancetype=thinknyx.small --preference=thinknyx.linux --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo:latest | kubectl --context=minikube apply --dry-run=client -o yaml -f -
+virtctl create vm --name=demo5vm --password-file=./demo4password --instancetype=thinknyx.small --preference=thinknyx.linux --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo:latest | kubectl apply --dry-run=client -o yaml -f -
 
-virtctl create vm --name=demo5vm --password-file=./demo4password --instancetype=thinknyx.small --preference=thinknyx.linux --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo:latest | kubectl --context=minikube apply -o yaml -f - > demo5vm.yaml
+virtctl create vm --name=demo5vm --password-file=./demo4password --instancetype=thinknyx.small --preference=thinknyx.linux --volume-containerdisk=src:kubevirt/fedora-cloud-container-disk-demo:latest | kubectl apply -o yaml -f - > demo5vm.yaml
 
-kubectl --context=minikube apply -f demo5vm.yaml
-kubectl --context=minikube get vm
-kubectl --context=minikube get vm demo5vm -o yaml
-kubectl --context=minikube get vmi demo5vm -o yaml
+kubectl apply -f demo5vm.yaml
+kubectl get vm
+kubectl get vm demo5vm -o yaml
+kubectl get vmi demo5vm -o yaml
 
-virtctl --context=minikube console demo5vm
+virtctl console demo5vm
 # id fedora, password ...
 ```
 ---
-# Expose VM via Service SSH
+
+# Expose demo6vm VM via Service SSH
 
 ```bash
-kubectl --context=minikube apply -f demo6vm.yaml
-kubectl --context=minikube get vm
+kubectl apply -f demo6vm.yaml
+kubectl get vm
 
-kubectl --context=minikube create svc nodeport demo6vmsvc --node-port=31000 --tcp=22:22 --dry-run=client -o yaml > demo6vmsvc.yaml
+kubectl create svc nodeport demo6vmsvc --node-port=31000 --tcp=22:22 --dry-run=client -o yaml > demo6vmsvc.yaml
 
 notepad demo6msvc.yaml
 ```
@@ -158,11 +213,11 @@ notepad demo6msvc.yaml
 ```
 
 ```bash
-kubectl --context=minikube apply -f demo6vmsvc.yaml
-kubectl --context=minikube get svc
-kubectl --context=minikube get ep
+kubectl apply -f demo6vmsvc.yaml
+kubectl get svc
+kubectl get ep
 
-virtctl --context=minikube console demo6vm
+virtctl console demo6vm
   ip -br addr
   ip route
   nmcli device status
@@ -173,7 +228,7 @@ virtctl --context=minikube console demo6vm
 
 ```bash
 ssh-keygen -R vm.demo6vm.default
-ssh -o 'ProxyCommand=virtctl --context=minikube port-forward --stdio=true vm/demo6vm 22' fedora@vm.demo6vm.default
+ssh -o 'ProxyCommand=virtctl port-forward --stdio=true vm/demo6vm 22' fedora@vm.demo6vm.default
   uptime
   ip addr
   whoami
@@ -208,13 +263,13 @@ notepad demo6vm_ssh.yaml
 ```
 
 ```powershell
-kubectl --context=minikube apply -f demo6vm_ssh.yaml
-virtctl --context=minikube restart demo6vm
-virtctl --context=minikube console demo6vm
+kubectl apply -f demo6vm_ssh.yaml
+virtctl restart demo6vm
+virtctl console demo6vm
 # cannot login now ...
 
 ssh-keygen -R vm.demo6vm.default
-ssh -i "$env:USERPROFILE\.ssh\id_rsa" -o IdentitiesOnly=yes -o StrictHostKeyChecking=ask -o 'ProxyCommand=virtctl --context=minikube port-forward --stdio=true vm/demo6vm 22' user1@vm.demo6vm.default
+ssh -i "$env:USERPROFILE\.ssh\id_rsa" -o IdentitiesOnly=yes -o StrictHostKeyChecking=ask -o 'ProxyCommand=virtctl port-forward --stdio=true vm/demo6vm 22' user1@vm.demo6vm.default
   free -h
   exit
 
@@ -224,11 +279,11 @@ ssh -i "$env:USERPROFILE\.ssh\id_rsa" -o IdentitiesOnly=yes -o StrictHostKeyChec
 # Persistence Volume demo8vm.yaml
 
 ```bash
-kubectl --context=minikube delete -f demo5vm.yaml
-kubectl --context=minikube get sc
-kubectl --context=minikube -n kube-system get pod storage-provisioner
+kubectl delete -f demo5vm.yaml
+kubectl get sc
+kubectl -n kube-system get pod storage-provisioner
 
-cat <<EOF | kubectl --context=minikube apply -f -
+cat <<EOF | kubectl apply -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -242,9 +297,9 @@ spec:
       storage: 1Gi
 EOF
 
-kubectl --context=minikube get pv,pvc
+kubectl get pv,pvc
 
-cat <<EOF | kubectl --context=minikube delete -f -
+cat <<EOF | kubectl delete -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -258,18 +313,18 @@ spec:
       storage: 1Gi
 EOF
 
-kubectl --context=minikube get pv,pvc
-kubectl --context=minikube get sc
+kubectl get pv,pvc
+kubectl get sc
 notepad pvcdemo8.yaml
   storageClassName: standard
 
-kubectl --context=minikube apply -f pvcdemo8.yaml
-kubectl --context=minikube get pv,pvc
+kubectl apply -f pvcdemo8.yaml
+kubectl get pv,pvc
 
-kubectl --context=minikube apply -f demo8vm.yaml
-kubectl --context=minikube get vm,vmi
+kubectl apply -f demo8vm.yaml
+kubectl get vm,vmi
 
-virtctl --context=minikube console demo8vm
+virtctl console demo8vm
   free -h
   sudo lsblk
   sudo fdisk -l
@@ -597,7 +652,7 @@ Check whether the current Kubernetes cluster supports VirtualMachinePool.
 ### 9.1 Check API Resources
 
 ```bash
-kubectl --context=minikube api-resources | grep -i pool
+kubectl api-resources | grep -i pool
 ```
 
 Expected resource:
@@ -609,7 +664,7 @@ virtualmachinepools   vmpool,vmpools   pool.kubevirt.io
 ### 9.2 Check API Version
 
 ```bash
-kubectl --context=minikube get crd virtualmachinepools.pool.kubevirt.io \
+kubectl get crd virtualmachinepools.pool.kubevirt.io \
   -o jsonpath='{.spec.versions[*].name}'
 ```
 
@@ -625,20 +680,20 @@ The actual served and storage versions depend on the installed KubeVirt release.
 ### 9.3 Inspect VirtualMachinePool Schema
 
 ```bash
-kubectl --context=minikube explain vmpool.spec \
+kubectl explain vmpool.spec \
   --api-version=pool.kubevirt.io/v1beta1
 ```
 
 ### 9.4 List VirtualMachinePools
 
 ```bash
-kubectl --context=minikube get vmpool -A
+kubectl get vmpool -A
 ```
 
 ### 9.5 Inspect VM and VMI Resources
 
 ```bash
-kubectl --context=minikube get vm,vmi -A
+kubectl get vm,vmi -A
 ```
 
 ---
@@ -673,13 +728,13 @@ VirtualMachineInstanceReplicaSet
 ## Hands on VMIRS
 
 ```bash
-kubectl --context=minikube delete -f demo6vm.yaml
-kubectl --context=minikube delete -f demo8vm.yaml
-kubectl --context=minikube get vmirs
+kubectl delete -f demo6vm.yaml
+kubectl delete -f demo8vm.yaml
+kubectl get vmirs
 
-kubectl --context=minikube apply -f demo9vmirs.yaml
+kubectl apply -f demo9vmirs.yaml
 
-kubectl --context=minikube get vmi,vmirs
+kubectl get vmi,vmirs
   # NAME                                                 AGE     PHASE     IP            NODENAME   READY
   # virtualmachineinstance.kubevirt.io/demo9vmirsqf884   7m19s   Running   10.244.0.67   minikube   True
   # virtualmachineinstance.kubevirt.io/demo9vmirsvbd8g   7m19s   Running   10.244.0.68   minikube   True
@@ -689,29 +744,29 @@ kubectl --context=minikube get vmi,vmirs
   # NAME                                                      DESIRED   CURRENT   READY   AGE
   # virtualmachineinstancereplicaset.kubevirt.io/demo9vmirs   2         2         2       7m19s
 
-virtctl --context=minikube console demo9vmirsqf884
+virtctl console demo9vmirsqf884
   pwd
   whoami
   free -h
   exit
 
-kubectl --context=minikube delete vmi demo9vmirsvbd8g
-kubectl --context=minikube get vmi
+kubectl delete vmi demo9vmirsvbd8g
+kubectl get vmi
   # NAME              AGE    PHASE     IP            NODENAME   READY
   # demo9vmirsckw7q   29s    Running   10.244.0.69   minikube   True
   # demo9vmirsqf884   10m    Running   10.244.0.67   minikube   True
   # fedora-vm         4d2h   Running   10.244.0.53   minikube   True
   # testvm            4d2h   Running   10.244.0.54   minikube   True
 
-kubectl --context=minikube delete -f demo9vmirs.yaml
+kubectl delete -f demo9vmirs.yaml
 ```
 
 ---
 # Hands on Virtual Machine Pool
 
 ```bash
-kubectl --context=minikube apply -f demo10vmp.yaml
-kubectl --context=minikube get vm,vmi,vmpool
+kubectl apply -f demo10vmp.yaml
+kubectl get vm,vmi,vmpool
   # NAME                                     AGE     STATUS    READY
   # virtualmachine.kubevirt.io/demo10vmp-0   61s     Running   True
   # virtualmachine.kubevirt.io/demo10vmp-1   61s     Running   True
@@ -729,20 +784,20 @@ kubectl --context=minikube get vm,vmi,vmpool
   # NAME                                            DESIRED   CURRENT   READY   AGE
   # virtualmachinepool.pool.kubevirt.io/demo10vmp   2         2         2       62s
 
-virtctl --context=minikube stop demo10vmp-1
-kubectl --context=minikube get vm
+virtctl stop demo10vmp-1
+kubectl get vm
   # NAME          AGE     STATUS    READY
   # demo10vmp-0   8m51s   Running   True
   # demo10vmp-1   37m     Stopped   False
-kubectl --context=minikube get vmi
+kubectl get vmi
   # NAME          AGE     PHASE     IP            NODENAME   READY
   # demo10vmp-0   9m27s   Running   10.244.0.73   minikube   True
 
-kubectl --context=minikube get vmpool
+kubectl get vmpool
   # NAME        DESIRED   CURRENT   READY   AGE
   # demo10vmp   2         2         1       51m
 
-virtctl --context=minikube console demo10vmp-0
+virtctl console demo10vmp-0
   free -h
   pwd
   vi test
@@ -925,21 +980,21 @@ export VERSION=${TAG##*/}
 echo $VERSION
 
 # Install CDI Operator
-kubectl --context=minikube apply -f https://github.com/kubevirt/containerized-data-importer/releases/download/$VERSION/cdi-operator.yaml
+kubectl apply -f https://github.com/kubevirt/containerized-data-importer/releases/download/$VERSION/cdi-operator.yaml
 
 # Wait for CDI CRD to be established
-kubectl --context=minikube wait --for=condition=Established crd/cdis.cdi.kubevirt.io --timeout=120s
+kubectl wait --for=condition=Established crd/cdis.cdi.kubevirt.io --timeout=120s
 
 # Create CDI Custom Resource
-kubectl --context=minikube apply -f https://github.com/kubevirt/containerized-data-importer/releases/download/$VERSION/cdi-cr.yaml
+kubectl apply -f https://github.com/kubevirt/containerized-data-importer/releases/download/$VERSION/cdi-cr.yaml
 
 # Verify CDI Installation
-kubectl --context=minikube get cdi
-kubectl --context=minikube get pods -n cdi
-kubectl --context=minikube get storageprofile
-kubectl --context=minikube wait --for=condition=Available cdi/cdi --timeout=300s
+kubectl get cdi
+kubectl get pods -n cdi
+kubectl get storageprofile
+kubectl wait --for=condition=Available cdi/cdi --timeout=300s
 
-kubectl --context=minikube get crd | grep cdi
+kubectl get crd | grep cdi
 
 ```
 # Hands on CDI 
@@ -951,9 +1006,9 @@ kubectl --context=minikube get crd | grep cdi
   - URL: https://cloud-images.ubuntu.com/minimal/releases/noble/release/ubuntu-24.04-minimal-cloudimg-amd64.img
 
 ```bash
-kubectl --context=minikube delete -f demo10vmp.yaml
-kubectl --context=minikube apply -f demo11dv.yaml
-kubectl --context=minikube get dv,pv,pvc
+kubectl delete -f demo10vmp.yaml
+kubectl apply -f demo11dv.yaml
+kubectl get dv,pv,pvc
 ```
 
 > In KubeVirt's Containerized Data Importer (CDI), the binding annotation is cdi.kubevirt.io/storage.bind.immediate.requested: "true". In case of needed
@@ -961,19 +1016,19 @@ kubectl --context=minikube get dv,pv,pvc
 ## Create a CDI VM
 
 ```bash
-kubectl --context=minikube apply -f demo11vm.yaml
-kubectl --context=minikube get vm,vmi
-virtctl --context=minikube console demo11vm # ubuntu/fedora
+kubectl apply -f demo11vm.yaml
+kubectl get vm,vmi
+virtctl console demo11vm # ubuntu/fedora
   sudo apt update -y
   sudo apt upgrade -y
   sudo apt autoremove -y
   exit
 
-virtctl --context=minikube stop demo11vm
-kubectl --context=minikube get vm
+virtctl stop demo11vm
+kubectl get vm
 
-virtctl --context=minikube start demo11vm
-virtctl --context=minikube console demo11vm # ubuntu/fedora
+virtctl start demo11vm
+virtctl console demo11vm # ubuntu/fedora
   sudo apt update -y
 
 ```
@@ -999,7 +1054,7 @@ cat ~/.ssh/demo11vm_ed25519.pub
 Copy the entire public key line, then open the serial console:
 
 ```bash
-virtctl --context=minikube console demo11vm
+virtctl console demo11vm
 ```
 
 Log in as `ubuntu` with the console password `fedora`. **Inside the VM**, replace the placeholder with the copied line and run:
@@ -1017,7 +1072,7 @@ exit
 **Git Bash, Terminal 1.** Leave this running:
 
 ```bash
-virtctl --context=minikube port-forward vmi/demo11vm 2222:22
+virtctl port-forward vmi/demo11vm 2222:22
 ```
 
 **Git Bash, Terminal 2.** Connect with the matching private key:
@@ -1034,7 +1089,7 @@ ssh -i ~/.ssh/demo11vm_ed25519 -o IdentitiesOnly=yes -p 2222 ubuntu@127.0.0.1
 
 ```bash
 export PATH="/c/Windows/System32/OpenSSH:$PATH"
-MSYS2_ARG_CONV_EXCL='*' virtctl.exe --context=minikube ssh   -i "$(cygpath -w ~/.ssh/demo11vm_ed25519)"   --local-ssh-opts='-o IdentitiesOnly=yes'   --local-ssh-opts='-o HostKeyAlias=[127.0.0.1]:2222'   --local-ssh-opts='-o StrictHostKeyChecking=yes'   ubuntu@vmi/demo11vm
+MSYS2_ARG_CONV_EXCL='*' virtctl.exe ssh   -i "$(cygpath -w ~/.ssh/demo11vm_ed25519)"   --local-ssh-opts='-o IdentitiesOnly=yes'   --local-ssh-opts='-o HostKeyAlias=[127.0.0.1]:2222'   --local-ssh-opts='-o StrictHostKeyChecking=yes'   ubuntu@vmi/demo11vm
 
   df -h
     # Filesystem      Size  Used Avail Use% Mounted on
@@ -1073,8 +1128,8 @@ exit
 ```
 
 ```bash
-virtctl --context=minikube expose vm demo11vm --port=80 --target-port=80 --name=demo11vmsvc --type=NodePort
-kubectl --context=minikube get vm,vmi,svc
+virtctl expose vm demo11vm --port=80 --target-port=80 --name=demo11vmsvc --type=NodePort
+kubectl get vm,vmi,svc
 minikube -p minikube service demo11vmsvc --url
   # http://127.0.0.1:51082
 ```
@@ -1088,22 +1143,22 @@ minikube -p minikube service demo11vmsvc --url
 curl -fLO 'https://cloud-images.ubuntu.com/minimal/releases/noble/release/ubuntu-24.04-minimal-cloudimg-amd64.img'
 ls *.img -l | grep ubuntu
 
-kubectl --context=minikube get svc -n cdi
+kubectl get svc -n cdi
   # NAME                     TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
   # cdi-api                  ClusterIP   10.99.168.223    <none>        443/TCP    6d23h
   # cdi-prometheus-metrics   ClusterIP   10.108.125.220   <none>        8443/TCP   6d23h
   # cdi-uploadproxy          ClusterIP   10.107.178.203   <none>        443/TCP    6d23h
 
 # Terminal 1
-kubectl --context=minikube -n cdi port-forward svc/cdi-uploadproxy 8443:443
+kubectl -n cdi port-forward svc/cdi-uploadproxy 8443:443
 
 # Terminal 2
 pwd
   # /c/Users/chris.EXIMBILLS
-virtctl --context=minikube image-upload dv demo12dv --size=10Gi --image-path=/c/Users/chris.EXIMBILLS/ubuntu-24.04-minimal-cloudimg-amd64.img  --storage-class=standard --uploadproxy-url=https://127.0.0.1:8443 --insecure
+virtctl image-upload dv demo12dv --size=10Gi --image-path=/c/Users/chris.EXIMBILLS/ubuntu-24.04-minimal-cloudimg-amd64.img  --storage-class=standard --uploadproxy-url=https://127.0.0.1:8443 --insecure
 
-kubectl --context=minikube get dv | grep demo12dv
-kubectl --context=minikube get pv,pvc | grep demo12dv
+kubectl get dv | grep demo12dv
+kubectl get pv,pvc | grep demo12dv
 ```
 
 ## Create VM demo12vm
@@ -1115,20 +1170,20 @@ printf '\n'
 printf '%s' "$vm_password" > "$password_file"
 unset vm_password
 
-virtctl --context=minikube create vm \
+virtctl create vm \
   --name demo12vm \
   --memory=512Mi \
   --preference=linux \
   --volume-pvc=src:demo12dv \
   --user=ubuntu \
   --password-file="$(cygpath -w "$password_file")" |
-  kubectl --context=minikube apply -f -
+  kubectl apply -f -
 
 rm -f "$password_file"
 
-kubectl --context=minikube get vm,vmi | grep demo12vm
+kubectl get vm,vmi | grep demo12vm
 
-virtctl --context=minikube console demo12vm
+virtctl console demo12vm
 ```
 
 ---
@@ -1145,7 +1200,7 @@ virtctl --context=minikube console demo12vm
 - <https://kubevirt.io/user-guide/storage/snapshot_restore_api/#snapshot-a-virtualmachine>
 
 ```bash
-kubectl --context=minikube create -f - <<'EOF'
+kubectl create -f - <<'EOF'
 apiVersion: snapshot.kubevirt.io/v1beta1
 kind: VirtualMachineSnapshot
 metadata:
@@ -1157,10 +1212,10 @@ spec:
     name: demo11vm
 EOF
 
-kubectl --context=minikube wait vmsnapshot/demo11vm-snap1 --for=condition=Ready --timeout=5m
-kubectl --context=minikube get vmsnapshot
+kubectl wait vmsnapshot/demo11vm-snap1 --for=condition=Ready --timeout=5m
+kubectl get vmsnapshot
 
-kubectl --context=minikube get vmsnapshot demo11vm-snap1 -o jsonpath='{.status.snapshotVolumes.includedVolumes}{"\n"}'
+kubectl get vmsnapshot demo11vm-snap1 -o jsonpath='{.status.snapshotVolumes.includedVolumes}{"\n"}'
 ```
 ---
 
@@ -1170,12 +1225,12 @@ kubectl --context=minikube get vmsnapshot demo11vm-snap1 -o jsonpath='{.status.s
 
 ```bash
 # 確認快照就緒，並停止 VM
-kubectl --context=minikube wait vmsnapshot/demo11vm-snap1 --for=condition=Ready --timeout=2m
-virtctl --context=minikube stop demo11vm 
-kubectl --context=minikube wait --for=delete vmi/demo11vm --timeout=5m
+kubectl wait vmsnapshot/demo11vm-snap1 --for=condition=Ready --timeout=2m
+virtctl stop demo11vm 
+kubectl wait --for=delete vmi/demo11vm --timeout=5m
 
 # 建立還原資源，等待完成後啟動 VM
-kubectl --context=minikube create -f - <<'EOF'
+kubectl create -f - <<'EOF'
 apiVersion: snapshot.kubevirt.io/v1beta1
 kind: VirtualMachineRestore
 metadata:
@@ -1188,10 +1243,10 @@ spec:
   virtualMachineSnapshotName: demo11vm-snap1
 EOF
 
-kubectl --context=minikube wait vmrestore/demo11vm-restore1 --for=condition=Ready --timeout=10m 
-virtctl --context=minikube start demo11vm
-kubectl --context=minikube get vm
-kubectl --context=minikube get vmrestore
+kubectl wait vmrestore/demo11vm-restore1 --for=condition=Ready --timeout=10m 
+virtctl start demo11vm
+kubectl get vm
+kubectl get vmrestore
 ```
 ---
 # Live HotPlug（即時熱插拔）
@@ -1216,7 +1271,7 @@ kubectl --context=minikube get vmrestore
 
 ### 1.1 Add 磁碟熱插拔 Volume
 ```bash
-kubectl --context=minikube apply -f - <<'EOF'
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -1229,10 +1284,10 @@ spec:
       storage: 1Gi
 EOF
 
-kubectl --context=minikube get pvc
+kubectl get pvc
 
-virtctl --context=minikube addvolume demo11vm --volume-name=demo11-hotplug --serial=demo11-hotplug
-kubectl --context=minikube get vmi demo11vm -o 'custom-columns=NAME:.metadata.name,VOLUME:.status.volumeStatus[*].name,PHASE:.status.volumeStatus[*].phase,TARGET:.status.volumeStatus[*].target'
+virtctl addvolume demo11vm --volume-name=demo11-hotplug --serial=demo11-hotplug
+kubectl get vmi demo11vm -o 'custom-columns=NAME:.metadata.name,VOLUME:.status.volumeStatus[*].name,PHASE:.status.volumeStatus[*].phase,TARGET:.status.volumeStatus[*].target'
   # NAME       VOLUME                                      PHASE            TARGET
   # demo11vm   containerinitdisk,demo11-hotplug,rootdisk   AttachedToNode   vdb,,vda
 ```
@@ -1241,8 +1296,8 @@ kubectl --context=minikube get vmi demo11vm -o 'custom-columns=NAME:.metadata.na
 在客體 Linux 執行 `lsblk -o NAME,SIZE,SERIAL,MOUNTPOINT`，確認序號 `demo11-hotplug` 出現。如果有掛載磁碟，先在客體卸載，再從 Bash 執行下列指令。最後再跑一次 `lsblk` 確認磁碟消失。
 
 ```bash
-virtctl --context=minikube removevolume demo11vm --volume-name=demo11-hotplug
-kubectl --context=minikube get vmi demo11vm -o 'custom-columns=NAME:.metadata.name,VOLUME:.status.volumeStatus[*].name,PHASE:.status.volumeStatus[*].phase,TARGET:.status.volumeStatus[*].target'
+virtctl removevolume demo11vm --volume-name=demo11-hotplug
+kubectl get vmi demo11vm -o 'custom-columns=NAME:.metadata.name,VOLUME:.status.volumeStatus[*].name,PHASE:.status.volumeStatus[*].phase,TARGET:.status.volumeStatus[*].target'
 ```
 
 ### 1.3 Virtctl
@@ -1259,17 +1314,17 @@ virtctl --help | grep volu
 ### 2.1 安裝並確認multus元件
 
 ```bash
-kubectl --context=minikube apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/master/deployments/multus-daemonset-thick.yml
-kubectl --context=minikube apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-dynamic-networks-controller/main/manifests/dynamic-networks-controller.yaml
+kubectl apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-cni/master/deployments/multus-daemonset-thick.yml
+kubectl apply -f https://raw.githubusercontent.com/k8snetworkplumbingwg/multus-dynamic-networks-controller/main/manifests/dynamic-networks-controller.yaml
 
-kubectl --context=minikube wait --for=condition=Established --timeout=60s crd/network-attachment-definitions.k8s.cni.cncf.io
-kubectl --context=minikube get daemonsets -A | grep -Ei 'multus|dynamic-networks'
+kubectl wait --for=condition=Established --timeout=60s crd/network-attachment-definitions.k8s.cni.cncf.io
+kubectl get daemonsets -A | grep -Ei 'multus|dynamic-networks'
 
 ```
 ### 2.2 建立測試用的次要網路
 
 ```bash
-kubectl --context=minikube apply -f - <<'EOF'
+kubectl apply -f - <<'EOF'
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
 metadata:
@@ -1278,28 +1333,28 @@ spec:
   config: '{"cniVersion":"0.3.1","type":"bridge","bridge":"br-demo11"}'
 EOF
 
-kubectl --context=minikube get network-attachment-definitions demo11-secondary
+kubectl get network-attachment-definitions demo11-secondary
   # NAME               AGE
   # demo11-secondary   29s
 
-kubectl --context=minikube -n kube-system rollout status daemonset/kube-multus-ds --timeout=30m 
-kubectl --context=minikube -n kube-system rollout status daemonset/dynamic-networks-controller-ds --timeout=30m  
+kubectl -n kube-system rollout status daemonset/kube-multus-ds --timeout=30m 
+kubectl -n kube-system rollout status daemonset/dynamic-networks-controller-ds --timeout=30m  
 ```
 
 ### 2.3 重啟測試 VM 並記下初始網卡
 
 ```bash
-kubectl --context=minikube get daemonsets -A | grep -Ei 'multus|dynamic-networks'
+kubectl get daemonsets -A | grep -Ei 'multus|dynamic-networks'
   # kube-system    dynamic-networks-controller-ds   1         1         0       1            0           6m59s
   # kube-system    kube-multus-ds                   1         1         0       1            0           7m
 
-virtctl --context=minikube console demo11vm  
+virtctl console demo11vm  
   ip -br link
     # lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
     # enp1s0           UP             3e:eb:21:da:79:4e <BROADCAST,MULTICAST,UP,LOWER_UP>
 
-virtctl --context=minikube restart demo11vm
-kubectl --context=minikube get vmi demo11vm -w
+virtctl restart demo11vm
+kubectl get vmi demo11vm -w
 
 ```
 
@@ -1308,10 +1363,10 @@ kubectl --context=minikube get vmi demo11vm -w
 ```bash
 (
   set -e
-  k=(kubectl --context=minikube )
+  k=(kubectl )
 
-  vm=$(kubectl --context=minikube get vm demo11vm -o json)
-  vmi=$(kubectl --context=minikube get vmi demo11vm -o json)
+  vm=$(kubectl get vm demo11vm -o json)
+  vmi=$(kubectl get vmi demo11vm -o json)
 
   patch=$(jq -n --argjson vm "$vm" --argjson vmi "$vmi" '
     def add_hotplug($entry):
@@ -1333,15 +1388,15 @@ kubectl --context=minikube get vmi demo11vm -w
       }
   ')
 
-  kubectl --context=minikube patch vm demo11vm --type=merge --patch "$patch"
+  kubectl patch vm demo11vm --type=merge --patch "$patch"
 )
 ```
 
 ### 2.5 確認網卡熱插成功
 
 ```bash
-kubectl --context=minikube get vmi demo11vm -o jsonpath='{.status.interfaces}{"\n"}'
-virtctl --context=minikube console demo11vm
+kubectl get vmi demo11vm -o jsonpath='{.status.interfaces}{"\n"}'
+virtctl console demo11vm
   ip -br link
   sudo ip link set dev enp2s0 up
   ip -br link show enp2s0
@@ -1358,9 +1413,9 @@ virtctl --context=minikube console demo11vm
 ```bash
 (
   set -e
-  k=(kubectl --context=minikube )
+  k=(kubectl )
 
-  patch=$(kubectl --context=minikube get vm demo11vm -o json | jq -ce '
+  patch=$(kubectl get vm demo11vm -o json | jq -ce '
     .spec.template.spec.domain.devices.interfaces
     | map(.name) | index("hotplug-net")
     | if . == null then error("找不到 hotplug-net") else . end
@@ -1371,14 +1426,14 @@ virtctl --context=minikube console demo11vm
       ]
   ')
 
-  kubectl --context=minikube patch vm demo11vm --type=json --patch "$patch"
+  kubectl patch vm demo11vm --type=json --patch "$patch"
 )
 ```
 
 接著登入客體確認：
 
 ```bash
-virtctl --context=minikube console demo11vm
+virtctl console demo11vm
   ip -br link
     # lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
     # enp1s0           UP             76:28:32:1e:96:21 <BROADCAST,MULTICAST,UP,LOWER_UP>
@@ -1400,24 +1455,24 @@ virtctl --context=minikube console demo11vm
 先確認 VM 正在執行，且叢集有另一個可排程的節點。你的 VM 使用 `demo11dv` PVC 作為根磁碟。在一般的共用儲存遷移中，這個 PVC 需要支援 `ReadWriteMany`（RWX）。[KubeVirt 遷移條件](https://kubevirt.io/user-guide/operations/live_migration/#limitations)
 
 ```bash
-kubectl --context=minikube get nodes
-kubectl --context=minikube get pvc demo11dv
-kubectl --context=minikube get vmi demo11vm -o wide
+kubectl get nodes
+kubectl get pvc demo11dv
+kubectl get vmi demo11vm -o wide
 
-kubectl --context=minikube wait vmi/demo11vm --for=condition=LiveMigratable --timeout=30s
-virtctl --context=minikube migrate demo11vm
+kubectl wait vmi/demo11vm --for=condition=LiveMigratable --timeout=30s
+virtctl migrate demo11vm
 ```
 
 遷移開始後，觀察 VM 所在節點和遷移狀態。
 
 ```bash
-kubectl --context=minikube get vmi demo11vm -o wide --watch
+kubectl get vmi demo11vm -o wide --watch
 ```
 
 看到 `NODE` 換成另一個節點後，按 `Ctrl+C`，再確認這次遷移的結果。
 
 ```bash
-kubectl --context=minikube get vmi demo11vm -o jsonpath='{.status.migrationState}{"\n"}'
+kubectl get vmi demo11vm -o jsonpath='{.status.migrationState}{"\n"}'
 ```
 
 成功時，`sourceNode` 和 `targetNode` 應不同，且 `completed` 應為 `true`、`failed` 不應為 `true`。
@@ -1441,13 +1496,13 @@ kubectl --context=minikube get vmi demo11vm -o jsonpath='{.status.migrationState
 在 Git Bash 執行：
 
 ```bash
-kubectl --context=minikube wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s
+kubectl wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s
 ```
 
 如果逾時，先登入 Fedora 客體，安裝並啟動 Agent，再回到 Git Bash 重跑檢查。
 
 ```bash
-vertctl --context-minikube console demo11vm
+virtctl console demo11vm
   sudo apt-get update -y
   sudo apt-get install qemu-guest-agent -y
 
@@ -1460,7 +1515,7 @@ vertctl --context-minikube console demo11vm
 ### 2.1 用 `kubectl patch` 加入readinessProbe探針
 
 ```bash
-kubectl --context=minikube patch vm demo11vm --type=json --patch '[
+kubectl patch vm demo11vm --type=json --patch '[
   {
     "op": "add",
     "path": "/spec/template/spec/readinessProbe",
@@ -1475,8 +1530,8 @@ kubectl --context=minikube patch vm demo11vm --type=json --patch '[
 ]'
 
 
-kubectl --context=minikube wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s 
-kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
+kubectl wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s 
+kubectl wait vmi/demo11vm --for=condition=Ready --timeout=60s
 ```
 
 這組範例設定讓 Readiness 較早開始檢查，並給 Liveness 較長的啟動寬限期。若已有探針，這個 patch 會替換原設定。
@@ -1486,8 +1541,8 @@ kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
 重啟會短暫中斷 VM，讓新 VMI 採用探針設定。
 
 ```bash
-virtctl --context=minikube restart demo11vm
-kubectl --context=minikube get vmi demo11vm --watch
+virtctl restart demo11vm
+kubectl get vmi demo11vm --watch
 ```
 
 等新 VMI 顯示 `Running`、`READY=True`，按 `Ctrl+C`，再確認兩個探針都出現在新 VMI：
@@ -1495,22 +1550,22 @@ kubectl --context=minikube get vmi demo11vm --watch
 # 3 用 `kubectl patch` 加入livenessProbe探針
 
 ```bash
-kubectl --context=minikube patch vm demo11vm --type=json  --patch='[{"op":"add","path":"/spec/template/spec/livenessProbe","value":{"guestAgentPing":{},"initialDelaySeconds":120,"periodSeconds":10,"timeoutSeconds":5,"failureThreshold":6}}]'
+kubectl patch vm demo11vm --type=json  --patch='[{"op":"add","path":"/spec/template/spec/livenessProbe","value":{"guestAgentPing":{},"initialDelaySeconds":120,"periodSeconds":10,"timeoutSeconds":5,"failureThreshold":6}}]'
 
-kubectl --context=minikube wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s
-kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
+kubectl wait vmi/demo11vm --for=condition=AgentConnected --timeout=60s
+kubectl wait vmi/demo11vm --for=condition=Ready --timeout=60s
 
-virtctl --context=minikube restart demo11vm
-kubectl --context=minikube get vmi demo11vm --watch
+virtctl restart demo11vm
+kubectl get vmi demo11vm --watch
 ```
 
 # 4 Verify readinessProbe and livenessProbe
 ```bash
-kubectl --context=minikube get vmi demo11vm -o jsonpath='{.spec.readinessProbe}{"\n"}{.spec.livenessProbe}{"\n"}'
+kubectl get vmi demo11vm -o jsonpath='{.spec.readinessProbe}{"\n"}{.spec.livenessProbe}{"\n"}'
   # {"failureThreshold":3,"guestAgentPing":{},"initialDelaySeconds":15,"periodSeconds":10,"successThreshold":1,"timeoutSeconds":5}
   # {"failureThreshold":6,"guestAgentPing":{},"initialDelaySeconds":120,"periodSeconds":10,"successThreshold":1,"timeoutSeconds":5}
 
-kubectl --context=minikube wait vmi/demo11vm --for=condition=Ready --timeout=60s
+kubectl wait vmi/demo11vm --for=condition=Ready --timeout=60s
   # virtualmachineinstance.kubevirt.io/demo11vm condition met
 ```
 
@@ -1846,14 +1901,14 @@ Filesystem Expansion**
 ```bash
 minikube -p minikube addons enable csi-hostpath-driver
 
-kubectl --context=minikube get csidriver hostpath.csi.k8s.io
-kubectl --context=minikube -n kube-system get pods | grep -i hostpath
+kubectl get csidriver hostpath.csi.k8s.io
+kubectl -n kube-system get pods | grep -i hostpath
 ```
 
 等 CSI Pod 就緒後，建立測試用 StorageClass 和 PVC：
 
 ```bash
-kubectl --context=minikube apply -f - <<'EOF'
+kubectl apply -f - <<'EOF'
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -1884,7 +1939,7 @@ EOF
 用 CirrOS 啟動測試 VM，並把 `demo13-pvc` 掛成第二顆磁碟：
 
 ```bash
-kubectl --context=minikube apply -f - <<'EOF'
+kubectl apply -f - <<'EOF'
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
@@ -1915,13 +1970,13 @@ spec:
             claimName: demo13-pvc
 EOF
 
-kubectl --context=minikube get pvc demo13-pvc -w
+kubectl get pvc demo13-pvc -w
 ```
 
 PVC 顯示 `Bound` 後按 `Ctrl+C`。`VOLUME` 欄位就是自動建立的 PV。登入 VM 後執行 `cat /proc/partitions`，記下第二顆磁碟的大小，通常是 `vdb`。
 
 ```bash
-virtctl --context=minikube console demo13vm
+virtctl console demo13vm
   # login as 'cirros' user. default password: 'gocubsgo'. use 'sudo' for root.
 ```
 
@@ -1930,12 +1985,12 @@ virtctl --context=minikube console demo13vm
 按 `Ctrl+]` 回到 Git Bash，保持 VM 運行：
 
 ```bash
-kubectl --context=minikube patch pvc demo13-pvc --type=merge --patch '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'
-kubectl --context=minikube wait pvc/demo13-pvc --for=jsonpath='{.status.capacity.storage}'=2Gi --timeout=5m
+kubectl patch pvc demo13-pvc --type=merge --patch '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'
+kubectl wait pvc/demo13-pvc --for=jsonpath='{.status.capacity.storage}'=2Gi --timeout=5m
 
-pv=$(kubectl --context=minikube get pvc demo13-pvc -o jsonpath='{.spec.volumeName}')
-kubectl --context=minikube get pvc demo13-pvc
-kubectl --context=minikube get pv "$pv"
+pv=$(kubectl get pvc demo13-pvc -o jsonpath='{.spec.volumeName}')
+kubectl get pvc demo13-pvc
+kubectl get pv "$pv"
 ```
 
 再回到客體執行 `cat /proc/partitions`。**同一個 PVC 和 PV 都顯示 `2Gi`，而且客體在未重啟的情況下看到第二顆磁碟變大**，才算通過線上擴容測試。[KubeVirt 磁碟擴容文件](https://kubevirt.io/user-guide/storage/disks_and_volumes/#disk-expansion)
@@ -1969,7 +2024,7 @@ $ [  179.623661] random: nonblocking pool is initialized
 
 ```
 
-- **PVC 容量一直停在 `1Gi`**：執行 `kubectl --context=minikube describe pvc demo13-pvc` 查看 `Events`。Minikube addon 的驅動設定會因版本而異。如果事件指出驅動未啟用擴容，要檢查 `csi-resizer` 和驅動的 `--enable-volume-expansion` 設定。單靠 StorageClass 的欄位無法啟用驅動功能。[Minikube addon 擴容議題](https://github.com/kubernetes/minikube/issues/19999)
+- **PVC 容量一直停在 `1Gi`**：執行 `kubectl describe pvc demo13-pvc` 查看 `Events`。Minikube addon 的驅動設定會因版本而異。如果事件指出驅動未啟用擴容，要檢查 `csi-resizer` 和驅動的 `--enable-volume-expansion` 設定。單靠 StorageClass 的欄位無法啟用驅動功能。[Minikube addon 擴容議題](https://github.com/kubernetes/minikube/issues/19999)
 - **PVC 已是 `2Gi`，客體仍看到 `1Gi`**：CSI 擴容已完成。先確認你目前的 KubeVirt 版本是否需要啟用 `ExpandDisks`。如果重啟後才看到 `2Gi`，這次驗證的是離線擴容。[KubeVirt 功能開關文件](https://kubevirt.io/user-guide/cluster_admin/activating_feature_gates/)
 
 ---

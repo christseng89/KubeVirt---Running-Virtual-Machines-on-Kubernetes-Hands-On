@@ -112,6 +112,10 @@ kubectl -n autoqa get hpa -w
 Check the test results.
 
 ```bash
+# Enable automatic execution
+kubectl --context=minikube -n autoqa patch cronjob nightly \
+  --type=merge -p '{"spec":{"suspend":false}}'
+
 kubectl -n autoqa logs -f job/autoqa-smoke
 ```
 
