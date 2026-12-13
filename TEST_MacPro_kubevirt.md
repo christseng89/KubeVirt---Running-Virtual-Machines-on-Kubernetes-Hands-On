@@ -79,7 +79,7 @@ kubectl wait --for=jsonpath='{.status.guestOSInfo.machine}'=aarch64 vmi/demo2vm 
 ```bash
 kubectl get vm,vmi
 kubectl get vmi demo2vm -o jsonpath='{.status.guestOSInfo.prettyName}{" "}{.status.guestOSInfo.machine}{"\n"}'
-POD=$(kubectl get pod -l kubevirt.io/domain=demo2vm \
+POD=$(kubectl get pod -l vm.kubevirt.io/name=demo2vm \
   --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
 kubectl exec "$POD" -c compute -- virsh qemu-monitor-command default_demo2vm '{"execute":"query-kvm"}'
 ```
