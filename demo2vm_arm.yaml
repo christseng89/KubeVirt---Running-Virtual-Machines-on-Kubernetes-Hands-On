@@ -1,0 +1,37 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: demo2vm
+  labels:
+    app: demo2app
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        app: demo2app
+    spec:
+      domain:
+        cpu:
+          cores: 2
+        devices:
+          disks:
+          - name: containerdisk
+            disk:
+              bus: virtio
+          - name: containerinitdisk
+            disk:
+              bus: virtio
+        resources:
+          requests:
+            memory: 2Gi
+      volumes:
+      - name: containerdisk
+        containerDisk:
+          image: quay.io/containerdisks/fedora@sha256:4e905e6cdb66b93a82af98192452988c7f6777e67b7b2fdfd67598301ea4d759
+      - name: containerinitdisk
+        cloudInitNoCloud:
+          userData: |
+            #cloud-config
+            runcmd:
+              - [sh, -c, 'echo "DEMO2VM_BOOT_OK $(uname -m) $(cat /etc/fedora-release)" > /dev/console']
