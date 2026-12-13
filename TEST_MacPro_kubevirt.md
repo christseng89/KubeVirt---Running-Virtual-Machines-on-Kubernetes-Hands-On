@@ -28,20 +28,38 @@ colima ssh --profile kubevirt -- ls -l /dev/kvm
 
 若已有名為 `minikube` 的 profile，先用 `docker --context colima-kubevirt ps -a --filter "name=^/minikube$"` 確認同名容器在 Colima 內。若同名容器屬於 Docker Desktop，請先保留原叢集並停止本流程，切換 Docker 端點不會搬移叢集。
 
+**選擇 Docker Context。** 新開 Terminal 後，若要執行 `minikube ssh`、`status` 或 `addons`，請先確認 `docker context show` 顯示 `colima-kubevirt`。若只執行 `kubectl get vm`，不需要切換 Docker。
+
+若希望新視窗也預設使用 Colima，請執行一次以下指令。這會影響其他 Docker 專案。`unset` 只會清除目前 shell 的環境變數，`docker context use` 才會儲存預設值。
+
 ```bash
-unset DOCKER_CONTEXT
-export DOCKER_HOST="unix://$HOME/.colima/kubevirt/docker.sock"
+unset DOCKER_HOST DOCKER_CONTEXT
+docker context use colima-kubevirt
+docker context show
+```
+
+若要保留 Docker Desktop 為預設，改用以下指令。每次新開視窗操作此叢集前都要執行。
+
+```bash
+unset DOCKER_HOST
+export DOCKER_CONTEXT=colima-kubevirt
+docker context show
+```
+
+**首次建立叢集。** 兩種設定擇一即可。以下指令先核對 Docker 引擎，再將 kubectl 的預設 context 設為 `minikube`。已建立叢集的使用者不必重跑此段。
+
+```bash
 docker info --format '{{.Name}}' | grep -x colima-kubevirt &&
 minikube start -p minikube --driver=docker --cpus=4 --memory=8192 --addons=kubevirt &&
 kubectl config use-context minikube
 ```
 
-Docker 名稱應為 `colima-kubevirt`。Docker 端點只在此終端機生效，kubectl 的預設 context 則會保留。若只使用 kubectl，新開視窗也不必重設 Docker。
+若要將預設 Docker 引擎切回 Docker Desktop，執行 `unset DOCKER_HOST DOCKER_CONTEXT`，再執行 `docker context use desktop-linux`。這不會切換 kubectl 的 context。
 
 ## 3. 等待 KubeVirt 並確認 KVM 資源
 
 ```bash
-minikube -p minikube ssh -- 'ls -l /dev/kvm'
+DOCKER_CONTEXT=colima-kubevirt minikube -p minikube ssh -- 'ls -l /dev/kvm'
 kubectl wait --for=condition=Ready node/minikube --timeout=5m
 for i in {1..120}; do
   kubectl -n kubevirt get kubevirt kubevirt >/dev/null 2>&1 && break
@@ -101,6 +119,7 @@ minikube dashboard
 
 ## 疑難排解
 
+- **`No such container: minikube`**　先用 `docker --context colima-kubevirt ps -a --filter "name=^/minikube$"` 查詢。若容器是 `Up`，可直接執行 `DOCKER_CONTEXT=colima-kubevirt minikube -p minikube status`。若新視窗仍連錯引擎，檢查 `printenv DOCKER_HOST DOCKER_CONTEXT` 及 shell 啟動檔是否覆寫預設值。
 - **看到其他叢集的 VM**　用 `kubectl config current-context` 檢查。若已切換到其他叢集，可執行 `kubectl config use-context minikube`。
 - **節點持續 NotReady**　用 `kubectl -n kube-system logs ds/kube-proxy --tail=10` 查看原因。若有 `fsnotify watcher init: too many open files`，執行下方指令，再從第 3 步繼續。這個調整只作用於 Colima Linux VM，重啟後可能要重做。
 
