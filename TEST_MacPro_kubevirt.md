@@ -4,6 +4,14 @@
 
 適用於支援巢狀虛擬化的 Mac。請先安裝 Homebrew、Docker CLI、Minikube 和 kubectl，將 [demo2vm_mac.yaml](demo2vm_mac.yaml) 放在 `~/kubevirt`。依序在同一個 zsh 視窗執行各段。任一步驟報錯時先停下檢查。
 
+## 0. 共用準備
+
+在 Mac 的 Terminal 使用 zsh。先安裝 [Homebrew](https://brew.sh/)，再執行以下指令補齊缺少的工具。每個方案請在同一個終端機視窗中依序操作。若指令失敗，先排除錯誤再繼續。
+
+```bash
+command -v minikube >/dev/null || brew install minikube
+```
+
 ## 1. 啟動 Colima
 
 ```bash
@@ -71,12 +79,25 @@ kubectl wait --for=jsonpath='{.status.guestOSInfo.machine}'=aarch64 vmi/demo2vm 
 ```bash
 kubectl get vm,vmi
 kubectl get vmi demo2vm -o jsonpath='{.status.guestOSInfo.prettyName}{" "}{.status.guestOSInfo.machine}{"\n"}'
-POD=$(kubectl get pod -l vm.kubevirt.io/name=demo2vm \
+POD=$(kubectl get pod -l kubevirt.io/domain=demo2vm \
   --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
 kubectl exec "$POD" -c compute -- virsh qemu-monitor-command default_demo2vm '{"execute":"query-kvm"}'
 ```
 
 本次重測確認 VM 和 VMI 都為 `Running`、`READY=True`，客體顯示 `Fedora Linux 45 (Cloud Edition) aarch64`，QEMU 回傳的 `enabled` 和 `present` 都是 `true`。
+
+## 7. 儲存、資源監控與 Dashboard
+
+```bash
+minikube addons enable csi-hostpath-driver
+minikube addons enable metrics-server
+```
+
+要開啟 Dashboard 時，請另外執行下列指令。瀏覽器開啟後，保留終端機視窗。按 Ctrl+C 可結束連線。
+
+```bash
+minikube dashboard
+```
 
 ## 疑難排解
 
